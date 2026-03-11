@@ -1,1 +1,0 @@
-export { default } from "file:///C:/Users/a/suivi-textes-interministeriel/frontend/nuxt-app/node_modules/@nuxt/vite-builder/dist/vite-node-entry.mjs"

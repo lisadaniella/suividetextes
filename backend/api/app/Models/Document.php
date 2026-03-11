@@ -33,7 +33,7 @@ class Document extends Model
 
     public function step()
     {
-        return $this->belongsTo(TextStep::class, 'text_step_id');
+        return $this->belongsTo(EtapeCircuit::class, 'text_step_id');
     }
 
     public function uploader()

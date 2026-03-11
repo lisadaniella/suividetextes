@@ -1,1 +1,0 @@
-import{U as o,q as e}from"./7A2601VW.js";const i=o(t=>{const a=localStorage.getItem("api_token");if(!a&&t.path!=="/login"&&t.path!=="/")return e("/login");if(a&&t.path==="/login")return e("/dashboard")});export{i as default};

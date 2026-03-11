@@ -12,8 +12,8 @@ class Intervention extends Model
     protected $fillable = [
         'text_type',
         'text_id',
-        'ministry_id',
-        'text_step_id',
+        'institutions_id',
+        'etapes_circuits_id',
         'intervention_type',
         'status',
         'comment',
@@ -21,15 +21,15 @@ class Intervention extends Model
     ];
 
     // Institution intervenante
-    public function ministry()
+    public function institution()
     {
-        return $this->belongsTo(Ministry::class);
+        return $this->belongsTo(Institution::class, 'institutions_id');
     }
 
     // Étape concernée
     public function step()
     {
-        return $this->belongsTo(TextStep::class, 'text_step_id');
+        return $this->belongsTo(EtapeCircuit::class, 'etapes_circuits_id');
     }
 
     // Auteur de l’intervention

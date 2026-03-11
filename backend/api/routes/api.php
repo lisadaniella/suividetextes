@@ -19,6 +19,8 @@ use App\Http\Controllers\Api\UserController;
 Route::post('login', [AuthController::class, 'login']);
 // Vérifier le matricule d'un ministère pour accéder à l'espace réservé
 Route::post('institutions/verify-matricule', [\App\Http\Controllers\Api\InstitutionController::class, 'verifyMatricule']);
+// Liste publique des institutions
+Route::get('institutions', [\App\Http\Controllers\Api\InstitutionController::class, 'index']);
 
 // Routes protégées (authentification Sanctum requise)
 Route::middleware('auth:sanctum')->group(function () {
@@ -30,7 +32,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('documents', DocumentController::class);
     Route::apiResource('etapes-circuits', EtapeCircuitController::class);
     Route::apiResource('historiques', HistoriqueEtapeTexteController::class);
-    Route::apiResource('institutions', InstitutionController::class);
+    Route::apiResource('institutions', InstitutionController::class)->except(['index']);
     // Supra-admin management (promotion/démotion, assignation de rôles)
     Route::post('institutions/{institution}/promote-supra-admin', [\App\Http\Controllers\Api\SupraAdminController::class, 'promote']);
     Route::post('institutions/{institution}/demote-supra-admin', [\App\Http\Controllers\Api\SupraAdminController::class, 'demote']);

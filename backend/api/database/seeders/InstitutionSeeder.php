@@ -12,10 +12,24 @@ class InstitutionSeeder extends Seeder
      */
     public function run(): void
     {
-        Institution::firstOrCreate(['sigle' => 'MI'], ['nom' => 'Ministère de l\'Intérieur','matricule' => 'MI-001']);
-        Institution::firstOrCreate(['sigle' => 'MJ'], ['nom' => 'Ministère de la Justice','matricule' => 'MJ-001']);
-        Institution::firstOrCreate(['sigle' => 'MF'], ['nom' => 'Ministère des Finances','matricule' => 'MF-001']);
-        Institution::firstOrCreate(['sigle' => 'ME'], ['nom' => 'Ministère de l\'Éducation','matricule' => 'ME-001']);
-        Institution::firstOrCreate(['sigle' => 'MS'], ['nom' => 'Ministère de la Santé','matricule' => 'MS-001']);
+        $institutions = [
+            // Institutions principales
+            ['nom' => 'Présidence de la République', 'sigle' => 'PR', 'matricule' => 'PR-001'],
+            ['nom' => 'Assemblée Nationale', 'sigle' => 'AN', 'matricule' => 'AN-001'],
+            ['nom' => 'Ministère de l\'Intérieur et de la Sécurité', 'sigle' => 'MIS', 'matricule' => 'MIS-001'],
+            ['nom' => 'Ministère de la Justice', 'sigle' => 'MJ', 'matricule' => 'MJ-001'],
+            ['nom' => 'Ministère de l\'Économie et des Finances', 'sigle' => 'MEF', 'matricule' => 'MEF-001'],
+            ['nom' => 'Ministère des Affaires étrangères', 'sigle' => 'MAE', 'matricule' => 'MAE-001'],
+            // Institutions constitutionnelles supplémentaires
+            ['nom' => 'Sénat', 'sigle' => 'SEN', 'matricule' => 'SEN-001'],
+            ['nom' => 'Cour Constitutionnelle', 'sigle' => 'CC', 'matricule' => 'CC-001'],
+        ];
+
+        foreach ($institutions as $institution) {
+            Institution::firstOrCreate(
+                ['sigle' => $institution['sigle']],
+                $institution
+            );
+        }
     }
 }

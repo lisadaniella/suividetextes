@@ -10,29 +10,25 @@ class HistoriqueEtapeTexte extends Model
 {
     use HasFactory;
 
+    protected $table = 'historiques_etapes_textes';
+
     protected $fillable = [
-        'text_type',
-        'text_id',
-        'action',
-        'text_step_id',
-        'ministry_id',
+        'texte_type',
+        'texte_id',
+        'etape_circuit_id',
+        'statut',
+        'commentaire',
         'user_id',
-        'details',
     ];
 
     public function text()
     {
-        return $this->morphTo(null, 'text_type', 'text_id');
+        return $this->morphTo(null, 'texte_type', 'texte_id');
     }
 
     public function step()
     {
-        return $this->belongsTo(TextStep::class);
-    }
-
-    public function ministry()
-    {
-        return $this->belongsTo(Ministry::class);
+        return $this->belongsTo(EtapeCircuit::class, 'etape_circuit_id');
     }
 
     public function user()

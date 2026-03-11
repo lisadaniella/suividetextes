@@ -11,8 +11,6 @@ class Loi extends Model
 
     protected $fillable = [
         'numero_loi',
-        'numero_article',
-        'chapitre',
         'titre',
         'contenu',
         'date_publication',

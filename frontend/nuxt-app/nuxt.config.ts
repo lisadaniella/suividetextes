@@ -4,12 +4,36 @@ import { defineNuxtConfig } from 'nuxt/config'
 export default defineNuxtConfig({
   compatibilityDate: '2026-02-03',
   ssr: true,
-  modules: [],
+  modules: ['@nuxtjs/tailwindcss'],
+
+  css: ['~/assets/css/main.css'],
+
+  postcss: {
+    plugins: {
+      tailwindcss: {},
+      autoprefixer: {}
+    }
+  },// Servir le dossier images comme statique
+  nitro: {
+    prerender: {
+      crawlLinks: false
+    },
+    publicAssets: [
+      {
+        baseURL: '/images',
+        dir: './images'
+      }
+    ]
+  },
+  
   app: {
     head: {
-      title: 'Suivi des Textes - Frontend',
+      title: 'Suivi des textes législatifs',
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1' }
+      ],
+      link: [
+        { rel: 'icon', type: 'image/jpeg', href: '/images/drapeau-seau.jpg' }
       ]
     }
   },

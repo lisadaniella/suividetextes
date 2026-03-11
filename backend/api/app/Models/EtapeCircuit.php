@@ -9,11 +9,12 @@ class EtapeCircuit extends Model
 {
     use HasFactory;
 
+    protected $table = 'etapes_circuits';
+
     protected $fillable = [
         'circuit_id',
         'ordre',
-        'nom',
-        'description',
+        'institution_id',
         'obligatoire',
         'peut_retourner',
     ];
