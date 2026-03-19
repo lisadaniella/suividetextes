@@ -4,11 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "copy:images": "mkdir -p public/images && cp -r images/* public/images/ 2>/dev/null || xcopy images public\\images /E /Y",
+    "copy:images": "if not exist public\\images mkdir public\\images && xcopy images public\\images /E /Y /I",
     "dev": "npm run copy:images && nuxt dev",
     "build": "npm run copy:images && nuxt build",
-    "start": "nuxt start",
-    "preview": "nuxt preview"
+    "start": "nuxt preview --port 3000",
+    "preview": "nuxt preview --port 3000"
   },
   "devDependencies": {
     "@nuxt/devtools": "^1.0.0",

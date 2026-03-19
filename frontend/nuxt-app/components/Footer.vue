@@ -75,7 +75,7 @@
   background: #1a2332;
   color: #ccc;
   padding: 3rem 2rem 0;
-  margin-top: 4rem;
+  margin-top: 0;
 }
 
 .footer-content {

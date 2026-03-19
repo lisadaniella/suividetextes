@@ -18,8 +18,10 @@
       <div v-if="showAdminPanel" style="margin-top:12px">
         <h3>Assigner un rôle</h3>
         <div style="margin-top:8px">
-          <input v-model="roleForm.userId" type="number" placeholder="ID utilisateur" style="padding:6px;margin-right:6px" />
-          <select v-model="roleForm.roleId" style="padding:6px;margin-right:6px">
+          <label for="role-user-id" style="display:block;margin-bottom:6px;font-weight:600">ID utilisateur</label>
+          <input id="role-user-id" name="role-user-id" v-model="roleForm.userId" type="number" inputmode="numeric" placeholder="ID utilisateur" style="padding:6px;margin-right:6px" />
+          <label for="role-role-id" style="display:block;margin:10px 0 6px;font-weight:600">Rôle</label>
+          <select id="role-role-id" name="role-role-id" v-model="roleForm.roleId" style="padding:6px;margin-right:6px">
             <option value="">-- Sélectionner un rôle --</option>
             <option value="1">Admin</option>
             <option value="2">Manager</option>

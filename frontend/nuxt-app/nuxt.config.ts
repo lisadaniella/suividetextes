@@ -1,9 +1,27 @@
 import { defineNuxtConfig } from 'nuxt/config'
 
+const cspPolicy = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'self'",
+  "img-src 'self' data: https:",
+  "font-src 'self' data: https:",
+  "style-src 'self' 'unsafe-inline' https:",
+  "script-src 'self' 'unsafe-inline' https:",
+  "connect-src 'self' https: http://localhost:8000 http://127.0.0.1:8000 ws: wss:",
+  "worker-src 'self' blob:"
+].join('; ')
+
 // https://v3.nuxtjs.org/docs/directory-structure/nuxt.config
 export default defineNuxtConfig({
   compatibilityDate: '2026-02-03',
   ssr: true,
+  sourcemap: {
+    server: false,
+    client: false
+  },
+  devtools: { enabled: false },
   modules: ['@nuxtjs/tailwindcss'],
 
   css: ['~/assets/css/main.css'],
@@ -17,13 +35,17 @@ export default defineNuxtConfig({
   nitro: {
     prerender: {
       crawlLinks: false
-    },
-    publicAssets: [
-      {
-        baseURL: '/images',
-        dir: './images'
+    }
+  },
+
+  routeRules: {
+    '/**': {
+      headers: {
+        'Content-Security-Policy': cspPolicy,
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'strict-origin-when-cross-origin'
       }
-    ]
+    }
   },
   
   app: {

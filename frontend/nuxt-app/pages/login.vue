@@ -23,6 +23,7 @@
           <label for="email">Email</label>
           <input
             id="email"
+            name="email"
             v-model="form.email"
             type="email"
             required
@@ -37,6 +38,7 @@
             <input
               :type="showPassword ? 'text' : 'password'"
               id="password"
+              name="password"
               v-model="form.password"
               required
               autocomplete="current-password"
