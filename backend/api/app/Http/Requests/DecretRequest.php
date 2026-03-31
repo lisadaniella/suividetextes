@@ -13,15 +13,41 @@ class DecretRequest extends FormRequest
 
     public function rules(): array
     {
+        $isStore = $this->isMethod('post');
+
         return [
-            'numero_decret' => 'required|string|max:100',
-            'objet' => 'nullable|string|max:255',
-            'contenu' => 'required|string',
+            'numero_decret' => ($isStore ? 'nullable' : 'required') . '|string|max:100',
+            'objet' => 'required|string|max:255',
+            'contenu' => 'nullable|string',
             'date_signature' => 'nullable|date',
             'date_publication' => 'nullable|date',
             'institution_id' => 'nullable|exists:institutions,id',
             'circuit_id' => 'nullable|exists:circuits,id',
             'etat' => 'nullable|string|max:50',
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'required' => 'Le champ :attribute est obligatoire.',
+            'exists' => 'La valeur sélectionnée pour :attribute est invalide.',
+            'date' => 'Le champ :attribute doit être une date valide.',
+            'max' => 'Le champ :attribute ne doit pas dépasser :max caractères.',
+        ];
+    }
+
+    public function attributes(): array
+    {
+        return [
+            'numero_decret' => 'numéro de l\'arrêté',
+            'objet' => 'objet',
+            'contenu' => 'contenu',
+            'institution_id' => 'institution',
+            'circuit_id' => 'circuit',
+            'date_signature' => 'date de signature',
+            'date_publication' => 'date de publication',
+            'etat' => 'état',
         ];
     }
 }

@@ -2,14 +2,14 @@
   <header class="header">
     <div class="header-content">
       <div class="logo-section">
-        <img src="~/public/images/drapeau-seau.jpg" alt="République Gabonaise" class="flag" />
+        <div class="logo-badge">◈</div>
         <div>
-          <h1 class="title">Portail Ministériel</h1>
-          <p class="subtitle">Suivi des Textes Interministériels</p>
+          <h1 class="title">InterMin Texts Tracker</h1>
+          <p class="subtitle">Suivi interministériel sécurisé</p>
         </div>
       </div>
       <nav class="nav">
-        <NuxtLink to="/login" class="login-btn">Se connecter</NuxtLink>
+        <a href="/#tracking" class="details-btn">Détails</a>
       </nav>
     </div>
   </header>
@@ -20,17 +20,18 @@
 
 <style scoped>
 .header {
-  background: white;
-  box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.06);
   position: sticky;
   top: 0;
   z-index: 100;
+  backdrop-filter: blur(14px);
 }
 
 .header-content {
-  max-width: 1200px;
+  max-width: 1240px;
   margin: 0 auto;
-  padding: 1rem 2rem;
+  padding: 0.95rem 2rem;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -42,38 +43,50 @@
   gap: 1rem;
 }
 
-.flag {
-  width: 50px;
-  height: 35px;
-  object-fit: cover;
-  border-radius: 4px;
+.logo-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #1e293b;
+  color: white;
+  font-size: 0.85rem;
+  flex-shrink: 0;
 }
 
 .title {
   margin: 0;
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #2c3e50;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #243447;
 }
 
 .subtitle {
   margin: 0;
-  font-size: 0.9rem;
-  color: #7f8c8d;
+  font-size: 0.82rem;
+  color: #7b8794;
 }
 
-.login-btn {
-  background: #3498db;
-  color: white;
-  padding: 0.75rem 1.5rem;
-  border-radius: 6px;
+.details-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid #d7dee7;
+  background: white;
+  color: #243447;
+  padding: 0.7rem 1.1rem;
+  border-radius: 10px;
   text-decoration: none;
-  font-weight: 500;
-  transition: background 0.3s;
+  font-weight: 600;
+  font-size: 0.92rem;
+  transition: all 0.2s ease;
 }
 
-.login-btn:hover {
-  background: #2980b9;
+.details-btn:hover {
+  border-color: #b8c5d3;
+  background: #f8fafc;
 }
 
 @media (max-width: 768px) {

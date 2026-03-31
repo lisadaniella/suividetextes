@@ -1,21 +1,68 @@
 <template>
-  <div class="home-page min-h-screen relative overflow-hidden" style="background-image: url('/images/justice-scale.jpg'); background-size: cover; background-position: center; background-attachment: fixed;">
+  <div class="home-page min-h-screen relative overflow-hidden bg-[#f3f6fb]">
     <!-- Header -->
     <Header />
 
     <!-- Hero Section -->
-    <section class="hero-section bg-gradient-to-r from-blue-600 to-blue-800 py-16 px-4 md:px-8 relative overflow-hidden">
-      <!-- background image with animation -->
-      <div class="absolute inset-0 bg-cover bg-center opacity-40 animate-float-background" style="background-image: url('/images/justice-scale.jpg');"></div>
-      <div class="absolute inset-0 bg-yellow-500 opacity-10"></div>
-      <div class="max-w-4xl mx-auto text-center relative z-10">
-        <h1 class="text-4xl md:text-6xl font-bold text-white mb-4">Bienvenue sur le Suivi des Textes Interministériels</h1>
-        <p class="text-xl md:text-2xl text-blue-100 mb-8">Plateforme de suivi en temps réel du cycle de validation des lois et décrets au Gabon</p>
-        <div class="flex justify-center">
-          <div class="w-24 h-1 bg-yellow-500 rounded"></div>
+    <section class="hero-section px-4 py-5 md:px-8 md:py-6 relative overflow-hidden">
+      <div class="max-w-6xl mx-auto px-2 md:px-4">
+        <div class="grid items-center gap-6 lg:grid-cols-[1.35fr_0.85fr]">
+          <div>
+            <div class="inline-flex items-center rounded-full bg-[#2f73c5] px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-white">
+              Portail officiel du gouvernement
+            </div>
+
+            <h1 class="mt-3 max-w-3xl text-2xl md:text-4xl font-black leading-[0.98] text-[#23364a]">
+              Suivi Interministériel des
+              <span class="block text-[#2f73c5]">Décrets &amp; Ordonnances</span>
+            </h1>
+
+            <p class="mt-4 max-w-2xl text-sm md:text-base leading-7 text-[#536579]">
+              Bienvenue sur la plateforme sécurisée de gestion législative. Sélectionnez votre département ministériel pour consulter l'état d'avancement des textes en cours de validation.
+            </p>
+
+            <div class="mt-5 flex flex-wrap gap-3">
+              <button
+                type="button"
+                class="inline-flex items-center rounded-lg border border-[#1f4ea0] bg-[#1f4ea0] px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[#173f85]"
+                @click="goToSuperAdminLogin"
+              >
+                Connexion Super Admin
+              </button>
+            </div>
+          </div>
+
+          <div class="flex justify-center lg:justify-end">
+            <div class="w-full max-w-[220px] space-y-2">
+              <div class="hero-emblem-card bg-white p-1.5 shadow-[0_12px_30px_-20px_rgba(15,23,42,0.5)]">
+                <img src="/images/drapeau-seau.jpg" alt="République Gabonaise" class="h-auto w-full object-cover" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-1.5">
+                <div class="bg-white/95 border border-slate-200 px-2.5 py-1.5 shadow-sm">
+                  <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-slate-500">Textes actifs</p>
+                  <p class="mt-0.5 text-lg font-black leading-none text-[#2f73c5]">{{ activeTextsCount }}</p>
+                </div>
+                <div class="bg-white/95 border border-slate-200 px-2.5 py-1.5 shadow-sm">
+                  <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-slate-500">Taux validation</p>
+                  <p class="mt-0.5 text-lg font-black leading-none text-[#23364a]">{{ validationRate }}%</p>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
+
+    <!-- Séparateur Hero / Recherche -->
+    <div class="px-4 md:px-8">
+      <div class="max-w-6xl mx-auto py-2 md:py-3">
+        <div class="relative flex items-center justify-center">
+          <div class="h-px w-full bg-gradient-to-r from-transparent via-blue-300 to-transparent"></div>
+          <span class="absolute bg-[#f3f6fb] px-3 text-[11px] font-bold uppercase tracking-[0.14em] text-blue-700">Section Institutions</span>
+        </div>
+      </div>
+    </div>
 
     <!-- Barre de recherche Institutions -->
     <section class="institution-search-section bg-gradient-to-r from-blue-50 to-indigo-50 py-8 px-4 md:px-8">
@@ -38,7 +85,7 @@
     </section>
 
     <!-- SECTION 1: CARTES DES INSTITUTIONS -->
-    <section class="institutions-cards-section bg-white py-12 px-4 md:px-8">
+    <section class="institutions-cards-section bg-white py-10 px-4 md:px-8">
       <div class="max-w-7xl mx-auto">
         <p v-if="institutionsLoading" class="text-center text-sm text-gray-600 py-8">
           Chargement des institutions...
@@ -56,8 +103,8 @@
           Aucun résultat pour la recherche "{{ institutionSearchLevel2 }}".
         </p>
 
-        <!-- Grille de cartes 4 colonnes -->
-        <div v-else class="grid grid-cols-2 md:grid-cols-4 gap-6">
+        <!-- Grille responsive: 2 (mobile) / 3 (tablette) / 5 (desktop) -->
+        <div v-else class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4">
           <div
             v-for="institution in filteredInstitutionsList"
             :key="institution.id"
@@ -68,21 +115,21 @@
             <div class="h-1 bg-yellow-500 rounded-t-lg"></div>
 
             <!-- Contenu de la carte -->
-              <div class="bg-white/90 border border-blue-200/50 backdrop-blur-sm rounded-b-lg p-2 shadow-lg hover:shadow-xl transition-all border-t-0">
+              <div class="bg-white/90 border border-blue-200/50 backdrop-blur-sm rounded-b-lg p-1.5 shadow-md hover:shadow-lg transition-all border-t-0">
               <!-- Icône -->
-              <div class="flex justify-center mb-2">
-                <div class="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
-                  <span class="text-white text-lg">{{ getInstitutionIcon(institution.sigle) }}</span>
+              <div class="flex justify-center mb-1.5">
+                <div class="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
+                  <span class="text-white text-sm">{{ getInstitutionIcon(institution.sigle) }}</span>
                 </div>
               </div>
 
               <!-- Nom du ministère (MAJUSCULES) -->
-              <h3 class="text-center text-xs font-bold text-gray-900 mb-1 uppercase line-clamp-2 h-7 flex items-center justify-center">
+              <h3 class="text-center text-[11px] font-bold text-gray-900 mb-1 uppercase line-clamp-2 h-7 flex items-center justify-center">
                 {{ institution.nom }}
               </h3>
 
               <!-- Stats -->
-              <div class="text-center text-xs text-gray-600 mb-2 space-y-1">
+              <div class="text-center text-[11px] text-gray-600 mb-1.5 space-y-1">
                 <p class="flex items-center justify-center gap-1">
                   <span>@</span>
                   <span>{{ Math.floor(Math.random() * 15) }} Textes Actifs</span>
@@ -93,17 +140,9 @@
                 </p>
               </div>
 
-              <!-- Badge priorité -->
-              <div class="text-center mb-2">
-                <span class="inline-block px-2 py-1 bg-red-50 text-red-600 text-xs font-bold rounded">
-                  🔴 PRIORITÉ HAUTE
-                </span>
-              </div>
-
               <!-- Bouton -->
-              <button class="w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-bold py-1.5 rounded text-xs transition-all flex items-center justify-center gap-2">
+              <button class="w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-bold py-1 rounded text-[11px] transition-all flex items-center justify-center gap-2">
                 Accéder au Ministère
-                <span>›</span>
               </button>
             </div>
           </div>
@@ -111,13 +150,20 @@
       </div>
     </section>
 
-    <!-- SECTION 2: DEUX BARRES DE RECHERCHE + TABLEAU -->
-    <section class="tracking-section bg-gray-50 py-12 px-4 md:px-8">
-      <div class="max-w-7xl mx-auto">
-        <!-- Barre de recherche Texte Juridique -->
-        <div class="bg-white/90 backdrop-blur-sm rounded-lg shadow-lg p-6 mb-12 max-w-2xl mx-auto border border-blue-200/50">
-          <div>
-            <label for="legal-text-search" class="block text-sm font-bold text-gray-800 mb-3">Rechercher une Loi ou un Texte Juridique</label>
+    <!-- SECTION 2:  TEXTE INTRO + BARRE DE RECHERCHE -->
+    <section class="tracking-section bg-[#f8f9fa] border-t border-[#e1e8ed] py-8 md:py-10">
+      <div class="max-w-7xl mx-auto px-4 md:px-8">
+        <div class="flex flex-col items-center text-center mb-8">
+          <h3 class="text-lg md:text-xl font-bold text-[#2c3e50]">Suivi détaillé des textes législatifs</h3>
+          <p class="text-sm md:text-base text-[#7f8c8d] mt-2 leading-6 max-w-2xl">
+            Consultez l'état d'avancement des lois, décrets et ordonnances en cours. Recherchez par titre ou référence pour accéder aux détails complets.
+          </p>
+          <div class="mt-5 w-full border-t border-[#d4dbe3]"></div>
+        </div>
+
+        <!-- Search bar styled -->
+        <div class="flex justify-center mb-5 md:mb-6">
+          <div class="w-full md:w-96">
             <div class="relative">
               <input
                 id="legal-text-search"
@@ -126,36 +172,34 @@
                 type="search"
                 autocomplete="off"
                 placeholder="Titre ou référence..."
-                class="w-full py-3 pl-4 pr-12 border-2 border-gray-300 rounded-lg text-base transition-colors focus:border-blue-600 focus:outline-none focus:border-2"
+                class="w-full py-3 px-4 pr-12 border-2 border-[#3498db] rounded-lg text-sm bg-white font-medium text-gray-800 focus:border-[#2980b9] focus:outline-none focus:ring-2 focus:ring-[#3498db]/30 transition-all shadow-sm hover:shadow-md"
               />
-              <span class="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-500 text-xl">📋</span>
+              <span class="absolute right-4 top-1/2 transform -translate-y-1/2 text-[#3498db] text-xl font-bold">📋</span>
             </div>
           </div>
         </div>
+      </div>
+      
+    </section>
 
-        <!-- Trait de séparation -->
-        <div class="flex items-center justify-center mb-8">
-          <div class="w-24 h-1 bg-yellow-500 rounded"></div>
-        </div>
-
+    <!-- SECTION 3: TABLEAU -->
+    <section class="tracking-section bg-[#f8f9fa] py-3 md:py-4">
+      <div class="max-w-7xl mx-auto px-4 md:px-8">
         <!-- Tableau -->
-        <div class="bg-white/95 backdrop-blur-md rounded-xl shadow-2xl overflow-hidden border border-blue-100/50">
+        <div class="mb-8 bg-white/95 backdrop-blur-md rounded-xl shadow-2xl overflow-hidden border border-blue-100/50">
           <!-- En-tête du tableau -->
           <div class="bg-gradient-to-r from-blue-600 to-yellow-500 px-6 py-6 shadow-lg">
             <div class="flex flex-col md:flex-row md:items-center md:justify-between">
               <div>
-                <h2 class="text-xl font-bold text-white drop-shadow-md mb-1">📊 TABLEAU DE SUIVI DES TEXTES</h2>
+                <h2 class="text-xl font-bold text-white drop-shadow-md mb-1">TABLEAU DE SUIVI DES TEXTES</h2>
                 <p class="text-blue-100 text-sm">Suivi temps réel interministériel</p>
               </div>
               <div class="flex gap-2 mt-4 md:mt-0">
                 <button class="px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">
                   ⊕ Filter
                 </button>
-                <button class="px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">
+                <button class="px-4 py-2 bg-black border border-gray-800 rounded-lg text-sm font-medium text-white hover:bg-gray-900 transition-colors">
                   ⬇ Exporter (PDF)
-                </button>
-                <button class="px-4 py-2 bg-gray-900 text-white rounded-lg text-sm font-medium hover:bg-gray-800 transition-colors">
-                  + Nouveau Projet
                 </button>
               </div>
             </div>
@@ -258,9 +302,6 @@
   </div>
 </template>
 
-
-    <!-- Tableau de Suivi des Textes -->
-
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRuntimeConfig } from '#app'
@@ -331,7 +372,7 @@ const textsData = ref<any[]>([
   }
 ])
 
-// Filtrée liste d'institutions (afficher 8 au max)
+// Filtrée liste d'institutions (afficher 10 au max pour remplir 2 lignes de 5)
 const filteredInstitutionsList = computed(() => {
   let filtered = institutions.value
   if (normalizedInstitutionQuery.value) {
@@ -341,7 +382,7 @@ const filteredInstitutionsList = computed(() => {
       String(inst.sigle || '').toLowerCase().includes(query)
     )
   }
-  return filtered.slice(0, 8)
+  return filtered.slice(0, 10)
 })
 
 // Textes filtrés par recherche
@@ -356,6 +397,17 @@ const filteredTexts = computed(() => {
     
     return matchInstitution && matchText
   })
+})
+
+const activeTextsCount = computed(() =>
+  textsData.value.filter(text => text.statut !== 'VALIDÉ').length
+)
+
+const validationRate = computed(() => {
+  const total = textsData.value.length
+  if (!total) return 0
+  const validated = textsData.value.filter(text => text.statut === 'VALIDÉ').length
+  return Math.round((validated / total) * 100)
 })
 
 // Charger les institutions
@@ -426,7 +478,11 @@ const getStatusDotColor = (statut: string) => {
 
 // Navigation vers une institution
 const goToInstitution = (institution: any) => {
-  navigateTo(`/institution/${institution.id}`)
+  navigateTo(`/ministere/${institution.id}`)
+}
+
+const goToSuperAdminLogin = () => {
+  navigateTo('/login?mode=super-admin')
 }
 </script>
 

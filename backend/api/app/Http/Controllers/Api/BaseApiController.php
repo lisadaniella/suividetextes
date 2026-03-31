@@ -3,7 +3,14 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Notification;
+use App\Models\Role;
+use App\Models\User;
+use App\Models\EtapeCircuit;
+use App\Models\HistoriqueEtapeTexte;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Str;
 
 class BaseApiController extends Controller
 {
@@ -15,5 +22,185 @@ class BaseApiController extends Controller
     protected function errorResponse(string $message, int $status = 404): JsonResponse
     {
         return response()->json(['error' => $message], $status);
+    }
+
+    protected function currentUser(): ?User
+    {
+        $user = auth()->user();
+        return $user instanceof User ? $user : null;
+    }
+
+    protected function isSuperAdmin(): bool
+    {
+        return $this->isSuperAdminUser($this->currentUser());
+    }
+
+    protected function isSuperAdminUser(?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        if ((bool) $user->is_supra_admin) {
+            return true;
+        }
+
+        $user->loadMissing('role:id,nom');
+        $roleName = $this->normalizeRoleName($user->role?->nom);
+
+        return $roleName !== ''
+            && (str_contains($roleName, 'super') || str_contains($roleName, 'supra'));
+    }
+
+    protected function managedInstitutionId(): ?int
+    {
+        $institutionId = $this->currentUser()?->institution_id;
+        return $institutionId ? (int) $institutionId : null;
+    }
+
+    protected function scopeToManagedInstitution(Builder $query, string $column = 'institution_id'): Builder
+    {
+        if ($this->isSuperAdmin()) {
+            return $query;
+        }
+
+        $institutionId = $this->managedInstitutionId();
+        if (! $institutionId) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query->where($column, $institutionId);
+    }
+
+    protected function canAccessInstitutionId(?int $institutionId): bool
+    {
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        $managedInstitutionId = $this->managedInstitutionId();
+        return $managedInstitutionId !== null
+            && $institutionId !== null
+            && $managedInstitutionId === (int) $institutionId;
+    }
+
+    protected function canManageUser(User $user): bool
+    {
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        $currentUser = $this->currentUser();
+        if (! $this->isEntityAdminUser($currentUser)) {
+            return false;
+        }
+
+        return ! $user->is_supra_admin
+            && $this->canAccessInstitutionId($user->institution_id ? (int) $user->institution_id : null);
+    }
+
+    protected function isEntityAdminCurrentUser(): bool
+    {
+        return $this->isEntityAdminUser($this->currentUser());
+    }
+
+    protected function isEntityAdminUser(?User $user): bool
+    {
+        if (! $user || $this->isSuperAdminUser($user)) {
+            return false;
+        }
+
+        $user->loadMissing('role:id,nom');
+        $roleName = $this->normalizeRoleName($user->role?->nom);
+
+        if ($roleName === '') {
+            return false;
+        }
+
+        $isSuperLike = str_contains($roleName, 'super') || str_contains($roleName, 'supra');
+        $isEntityAdminLike = str_contains($roleName, 'admin')
+            || str_contains($roleName, 'administrateur')
+            || str_contains($roleName, 'manager');
+
+        return ! $isSuperLike && $isEntityAdminLike;
+    }
+
+    protected function normalizeRoleName(?string $roleName): string
+    {
+        return mb_strtolower(trim((string) $roleName));
+    }
+
+    protected function canAccessNotification(Notification $notification): bool
+    {
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        $currentUser = $this->currentUser();
+        return $currentUser !== null && (int) $notification->user_id === (int) $currentUser->id;
+    }
+
+    protected function canAccessTextByWorkflow(
+        string $texteType,
+        int $texteId,
+        ?int $textInstitutionId,
+        ?int $circuitId
+    ): bool {
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        if ($this->canAccessInstitutionId($textInstitutionId)) {
+            return true;
+        }
+
+        $managedInstitutionId = $this->managedInstitutionId();
+        if (! $managedInstitutionId || ! $circuitId) {
+            return false;
+        }
+
+        $activeStepInstitutionId = $this->activeStepInstitutionId($texteType, $texteId, $circuitId);
+        return $activeStepInstitutionId !== null && $activeStepInstitutionId === $managedInstitutionId;
+    }
+
+    private function activeStepInstitutionId(string $texteType, int $texteId, int $circuitId): ?int
+    {
+        $steps = EtapeCircuit::query()
+            ->where('circuit_id', $circuitId)
+            ->orderBy('ordre')
+            ->get(['id', 'institution_id']);
+
+        if ($steps->isEmpty()) {
+            return null;
+        }
+
+        $completedCount = HistoriqueEtapeTexte::query()
+            ->where('texte_type', $texteType)
+            ->where('texte_id', $texteId)
+            ->where('statut', 'valide')
+            ->count();
+
+        $activeIndex = min($completedCount, max($steps->count() - 1, 0));
+        $activeStep = $steps->get($activeIndex);
+        if (! $activeStep?->institution_id) {
+            return null;
+        }
+
+        return (int) $activeStep->institution_id;
+    }
+
+    protected function isSuperRoleId(?int $roleId): bool
+    {
+        if (! $roleId) {
+            return false;
+        }
+
+        $role = Role::find($roleId);
+        if (! $role) {
+            return false;
+        }
+
+        $normalized = Str::lower(trim((string) $role->nom));
+        return str_contains($normalized, 'super') || str_contains($normalized, 'supra');
     }
 }

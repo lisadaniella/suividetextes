@@ -27,6 +27,16 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('logout', [AuthController::class, 'logout']);
     Route::get('me', [AuthController::class, 'me']);
 
+    Route::post('lois/{id}/retour', [LoiController::class, 'retour']);
+    Route::post('lois/{id}/corriger-renvoyer', [LoiController::class, 'corrigerRenvoyer']);
+    Route::post('lois/{id}/valider', [LoiController::class, 'valider']);
+    Route::post('decrets/{id}/retour', [DecretController::class, 'retour']);
+    Route::post('decrets/{id}/corriger-renvoyer', [DecretController::class, 'corrigerRenvoyer']);
+    Route::post('decrets/{id}/valider', [DecretController::class, 'valider']);
+    Route::post('ordonnances/{id}/retour', [OrdonnanceController::class, 'retour']);
+    Route::post('ordonnances/{id}/corriger-renvoyer', [OrdonnanceController::class, 'corrigerRenvoyer']);
+    Route::post('ordonnances/{id}/valider', [OrdonnanceController::class, 'valider']);
+
     Route::apiResource('circuits', CircuitController::class);
     Route::apiResource('decrets', DecretController::class);
     Route::apiResource('documents', DocumentController::class);
@@ -43,5 +53,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('notifications', NotificationController::class);
     Route::apiResource('ordonnances', OrdonnanceController::class);
     Route::apiResource('roles', RoleController::class);
+    Route::get('users/activity', [UserController::class, 'activity']);
     Route::apiResource('users', UserController::class);
 });

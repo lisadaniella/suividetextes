@@ -12,7 +12,6 @@ class Institution extends Model
     protected $fillable = [
         'nom',
         'sigle',
-        'matricule',
     ];
 
     /**
@@ -69,4 +68,13 @@ class Institution extends Model
     public function roleAssignments()
     {
         return $this->hasMany(RoleUserInstitution::class);
-    }}
+    }
+
+    /**
+     * Code d'accès sécurisé (hashé) de l'institution
+     */
+    public function accessCode()
+    {
+        return $this->hasOne(InstitutionAccessCode::class);
+    }
+}

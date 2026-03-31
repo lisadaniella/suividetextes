@@ -1,139 +1,171 @@
 <template>
-  <div style="padding:2rem">
-    <div style="display:flex;gap:12px;align-items:center">
-      <button @click="() => navigateTo('/dashboard')" style="padding:6px 12px">← Retour</button>
-      <h1>{{ ministry?.nom || 'Espace Ministère' }}</h1>
-    </div>
-    
-    <p v-if="ministry">Matricule : {{ ministry.matricule }}</p>
-    <p v-else style="color:red">Chargement en cours...</p>
+  <div class="min-h-screen bg-[#f3f4f6]">
+    <Header />
 
-    <div v-if="isSupraAdmin" style="margin-top:2rem;border:1px solid #4CAF50;padding:12px;border-radius:6px;background:#f1f8e9">
-      <h2>🔑 Panneau d'administration (Supra-Admin)</h2>
-      <p>Vous pouvez gérer les rôles et promouvoir d'autres supra-admins dans ce ministère.</p>
-      <button @click="showAdminPanel = !showAdminPanel" style="margin-top:8px;padding:8px 12px">
-        {{ showAdminPanel ? 'Masquer' : 'Afficher' }} le panneau d'admin
-      </button>
-      
-      <div v-if="showAdminPanel" style="margin-top:12px">
-        <h3>Assigner un rôle</h3>
-        <div style="margin-top:8px">
-          <label for="role-user-id" style="display:block;margin-bottom:6px;font-weight:600">ID utilisateur</label>
-          <input id="role-user-id" name="role-user-id" v-model="roleForm.userId" type="number" inputmode="numeric" placeholder="ID utilisateur" style="padding:6px;margin-right:6px" />
-          <label for="role-role-id" style="display:block;margin:10px 0 6px;font-weight:600">Rôle</label>
-          <select id="role-role-id" name="role-role-id" v-model="roleForm.roleId" style="padding:6px;margin-right:6px">
-            <option value="">-- Sélectionner un rôle --</option>
-            <option value="1">Admin</option>
-            <option value="2">Manager</option>
-            <option value="3">Agent</option>
-            <option value="4">Lecteur</option>
-          </select>
-          <button @click="assignRole" style="padding:6px 12px">Assigner</button>
-        </div>
+    <main class="mx-auto w-full max-w-7xl px-4 py-8 md:px-8 md:py-10">
+      <div class="mx-auto max-w-xl">
+        
+
+        <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+          <div class="flex justify-end px-4 pt-4 md:px-6 md:pt-6">
+            <button
+              type="button"
+              aria-label="Fermer"
+              class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-blue-100 bg-white text-2xl leading-none text-blue-700 shadow-sm transition hover:bg-blue-50"
+              @click="navigateTo('/')"
+            >
+              ×
+            </button>
+          </div>
+          <div class="h-1 bg-gradient-to-r from-[#c9a227] via-[#d4b24a] to-[#c9a227]"></div>
+
+          <div class="p-6 md:p-8">
+            <div class="mb-6 flex justify-center">
+              <div class="flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 text-2xl">🔒</div>
+            </div>
+
+            <h1 class="text-center text-2xl font-bold text-gray-900">Accès Sécurisé</h1>
+            <p class="mt-2 text-center text-sm text-gray-600">
+              Authentification requise pour {{ ministry?.nom || 'ce ministère' }}
+            </p>
+
+            <form class="mt-6 space-y-4" @submit.prevent="submitAccessCode">
+              <div>
+                <label for="matricule" class="mb-1 block text-xs font-bold uppercase tracking-wide text-gray-700">
+                  Matricule ministériel
+                </label>
+                <input
+                  id="matricule"
+                  v-model="matricule"
+                  type="text"
+                  name="matricule"
+                  required
+                  autocomplete="off"
+                  placeholder="Ex: MJ-2024-XXXX"
+                  class="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                />
+              </div>
+
+              <div class="rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs text-gray-600">
+                <p class="font-semibold text-blue-700">Avis de sécurité officiel</p>
+                <p class="mt-1">Cet accès est strictement réservé aux agents autorisés du ministère.</p>
+              </div>
+
+              <button
+                type="submit"
+                :disabled="loading || !ministry"
+                class="w-full rounded-md bg-[#1d4ed8] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1e40af] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {{ loading ? 'Vérification...' : 'Valider l\'Accès' }}
+              </button>
+
+              <p v-if="error" class="text-sm text-red-600">{{ error }}</p>
+            </form>
+          </div>
+        </section>
+
+        <p class="mt-4 text-center text-xs text-gray-500">
+          Problème d'identification ? Contactez le support technique InterMin.
+        </p>
       </div>
-    </div>
+    </main>
 
-    <div v-else style="margin-top:2rem;padding:12px;border:1px solid #999;border-radius:6px">
-      <p>Vous n'avez pas les droits d'administration pour ce ministère.</p>
-    </div>
+    <Footer />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
-import { useRoute, useRouter, navigateTo } from '#app'
-import { useRuntimeConfig } from '#app'
-import useAuth from '@/composables/useAuth'
-
-// Protéger la page avec le middleware d'authentification
-definePageMeta({
-  middleware: 'auth'
-})
+import { onMounted, ref } from 'vue'
+import { navigateTo, useRoute, useRuntimeConfig } from '#app'
+import Footer from '@/components/Footer.vue'
+import Header from '@/components/Header.vue'
 
 const route = useRoute()
-const { getToken, user } = useAuth()
 const config = useRuntimeConfig()
 const apiBase = config.public?.apiBase || 'http://localhost:8000/api'
-const matricule = route.params.matricule as string
 
+const institutionId = Number(route.params.matricule)
 const ministry = ref<any>(null)
-const showAdminPanel = ref(false)
-const isSupraAdmin = computed(() => user.value?.is_supra_admin === true)
-
-const roleForm = ref({
-  userId: '',
-  roleId: ''
-})
+const matricule = ref('')
+const error = ref('')
+const loading = ref(false)
 
 onMounted(async () => {
-  try {
-    const token = getToken()
-    // Récupérer les institutions pour trouver celle avec ce matricule
-    const res = await fetch(`${apiBase}/institutions`, {
-      headers: { Authorization: `Bearer ${token}` }
-    })
-    if (res.ok) {
-      const data = await res.json()
-      const inst = data?.data?.find((i: any) => i.matricule === matricule)
-      if (inst) {
-        ministry.value = inst
-      } else {
-        await navigateTo('/dashboard')
-      }
-    }
-  } catch (err) {
-    console.error('Erreur lors du chargement du ministère', err)
-  }
-})
-
-async function assignRole() {
-  if (!roleForm.value.userId || !roleForm.value.roleId || !ministry.value) {
-    alert('Veuillez remplir tous les champs')
+  if (!institutionId || Number.isNaN(institutionId)) {
+    error.value = 'Institution invalide.'
     return
   }
 
   try {
-    const token = getToken()
-    const res = await fetch(`${apiBase}/institutions/${ministry.value.id}/assign-role`, {
+    const res = await fetch(`${apiBase}/institutions`)
+    if (!res.ok) {
+      error.value = 'Impossible de charger les institutions.'
+      return
+    }
+
+    const data = await res.json()
+    const list = data?.data || []
+    ministry.value = list.find((item: any) => item.id === institutionId) || null
+
+    if (!ministry.value) {
+      error.value = 'Institution introuvable.'
+    }
+  } catch {
+    error.value = 'Erreur réseau lors du chargement du ministère.'
+  }
+})
+
+async function submitAccessCode() {
+  error.value = ''
+
+  if (!ministry.value) {
+    error.value = 'Institution introuvable.'
+    return
+  }
+
+  try {
+    loading.value = true
+
+    const res = await fetch(`${apiBase}/institutions/verify-matricule`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        user_id: parseInt(roleForm.value.userId),
-        role_id: parseInt(roleForm.value.roleId)
-      })
+        institution_id: ministry.value.id,
+        matricule: matricule.value,
+      }),
     })
 
-    if (res.ok) {
-      alert('Rôle assigné avec succès')
-      roleForm.value = { userId: '', roleId: '' }
-    } else {
-      const err = await res.json()
-      alert(err?.message || 'Erreur lors de l\'assignation')
+    const body = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      error.value = body?.error || 'Matricule invalide.'
+      return
     }
-  } catch (err) {
-    console.error('Erreur lors de l\'assignation du rôle', err)
+
+    const accessToken = body?.data?.access_token
+    const expiresAt = body?.data?.expires_at
+
+    if (!accessToken || !expiresAt) {
+      error.value = 'Réponse sécurité invalide.'
+      return
+    }
+
+    if (process.client) {
+      localStorage.setItem(
+        'institution_access_context',
+        JSON.stringify({
+          institutionId: ministry.value.id,
+          institutionNom: ministry.value.nom,
+          accessToken,
+          expiresAt,
+        })
+      )
+    }
+
+    await navigateTo('/login')
+  } catch {
+    error.value = 'Erreur réseau lors de la vérification.'
+  } finally {
+    loading.value = false
   }
 }
 </script>
-
-<style scoped>
-button {
-  cursor: pointer;
-  background: #007bff;
-  color: white;
-  border: none;
-  border-radius: 4px;
-}
-
-button:hover {
-  background: #0056b3;
-}
-
-input, select {
-  border: 1px solid #ddd;
-  border-radius: 4px;
-}
-</style>

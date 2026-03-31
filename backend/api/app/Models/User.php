@@ -23,6 +23,8 @@ class User extends Authenticatable
         'institution_id',
         'role_id',
         'is_supra_admin',
+        'last_login_at',
+        'last_login_ip',
     ];
 
     /**
@@ -40,6 +42,7 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
         'is_supra_admin' => 'boolean',
+        'last_login_at' => 'datetime',
     ];
 
     /**

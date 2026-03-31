@@ -39,11 +39,15 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
+    '/dashboard': {
+      redirect: '/ministere',
+    },
     '/**': {
       headers: {
         'Content-Security-Policy': cspPolicy,
         'X-Content-Type-Options': 'nosniff',
-        'Referrer-Policy': 'strict-origin-when-cross-origin'
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+        'Vary': 'Accept'
       }
     }
   },

@@ -1,4 +1,6 @@
-export default defineNuxtRouteMiddleware((to) => {
+import useAuth from '@/composables/useAuth'
+
+export default defineNuxtRouteMiddleware(async (to) => {
   // middleware pour protéger les pages nécessitant authentification
   if (process.server) return
   
@@ -7,8 +9,34 @@ export default defineNuxtRouteMiddleware((to) => {
     return navigateTo('/login')
   }
   
-  // Si connecté et veut accéder à /login, rediriger vers dashboard
+  // Si connecté et veut accéder à /login, rediriger vers interface appropriée
   if (token && to.path === '/login') {
-    return navigateTo('/dashboard')
+    const { fetchMe, isSuperAdmin, isEntityAdmin } = useAuth()
+    await fetchMe()
+
+    if (isSuperAdmin()) {
+      return navigateTo('/super-admin')
+    }
+
+    if (isEntityAdmin()) {
+      return navigateTo('/ministere')
+    }
+
+    return navigateTo('/agent')
+  }
+
+  if (token && to.path === '/dashboard') {
+    const { fetchMe, isSuperAdmin, isEntityAdmin } = useAuth()
+    await fetchMe()
+
+    if (isSuperAdmin()) {
+      return navigateTo('/super-admin')
+    }
+
+    if (isEntityAdmin()) {
+      return navigateTo('/ministere')
+    }
+
+    return navigateTo('/agent')
   }
 })
