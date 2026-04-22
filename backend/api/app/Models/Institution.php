@@ -70,11 +70,4 @@ class Institution extends Model
         return $this->hasMany(RoleUserInstitution::class);
     }
 
-    /**
-     * Code d'accès sécurisé (hashé) de l'institution
-     */
-    public function accessCode()
-    {
-        return $this->hasOne(InstitutionAccessCode::class);
-    }
 }

@@ -28,7 +28,7 @@
       <h2>Éléments à suivre</h2>
       <ul v-if="openTexts.length" class="list">
         <li v-for="entry in openTexts" :key="`${entry.type}-${entry.id}`">
-          <strong>{{ entry.type }} - {{ entry.titre || entry.nom || '-' }}</strong>
+          <strong>{{ entry.type }} - {{ entry.titre || entry.objet || entry.nom || '-' }}</strong>
           <small>État: {{ entry.etat || entry.statut || '-' }}</small>
         </li>
       </ul>
@@ -62,7 +62,7 @@ function isOpen(item: any) {
 
 const allTexts = computed(() => [
   ...laws.value.map((entry: any) => ({ ...entry, type: 'Loi' })),
-  ...decrets.value.map((entry: any) => ({ ...entry, type: 'Décret' })),
+  ...decrets.value.map((entry: any) => ({ ...entry, type: 'Arrêté' })),
   ...ordonnances.value.map((entry: any) => ({ ...entry, type: 'Ordonnance' })),
 ])
 

@@ -84,7 +84,7 @@
 
         <ul class="scope-list">
           <li v-for="item in scopeItems" :key="item.path">
-            <NuxtLink :to="item.path" class="scope-link">
+            <NuxtLink :to="item.path" class="scope-link" :class="item.variant ? `scope-link-${item.variant}` : ''">
               <span>
                 <strong>{{ item.title }}</strong>
                 <small>{{ item.meta }}</small>
@@ -122,6 +122,12 @@
           </div>
         </div>
       </article>
+    </section>
+
+    <section class="bottom-cta" aria-label="Acces rapide agent">
+      <NuxtLink to="/agent?superadmin_view=1" class="bottom-agent-button">
+        Aller au dashboard agent
+      </NuxtLink>
     </section>
 
     <p v-if="loading" class="status">Chargement des données...</p>
@@ -192,7 +198,7 @@ const statCards = computed(() => [
 const overviewItems = computed(() => [
   { label: 'Comptes gérés', value: usersCount.value, detail: 'Base utilisateurs active' },
   { label: 'Institutions suivies', value: institutionsCount.value, detail: 'Ministères et entités disponibles' },
-  { label: 'Textes consolidés', value: textsCount.value, detail: 'Lois, décrets et ordonnances' },
+  { label: 'Textes consolidés', value: textsCount.value, detail: 'Lois, arrêtés et ordonnances' },
   { label: 'Flux métier', value: activityCount.value, detail: 'Historique + interventions' },
 ])
 
@@ -201,7 +207,8 @@ const scopeItems = computed(() => [
   { title: 'Gestion des institutions', meta: `${institutionsCount.value} entités`, path: '/super-admin/institutions' },
   { title: 'Supervision des textes', meta: `${textsCount.value} textes`, path: '/super-admin/texts' },
   { title: 'Notifications & alertes', meta: `${notificationsCount.value} alertes`, path: '/super-admin/notifications' },
-  { title: 'Workflow & traçabilité', meta: `${activityCount.value} activités`, path: '/super-admin/workflow' },
+  { title: 'Gestion des circuits', meta: `${circuitsCount.value} circuit(s)`, path: '/super-admin/workflow', variant: 'circuit' },
+  { title: 'Plateforme agents (lecture/suppression)', meta: 'Consulter et supprimer les textes initiés', path: '/agent?superadmin_view=1', variant: 'agent' },
 ])
 
 async function loadStats() {
@@ -662,6 +669,50 @@ onMounted(loadStats)
   background: #edf3ff;
 }
 
+.scope-link-circuit {
+  border-color: #c8b5ff;
+  background: linear-gradient(135deg, #f5f1ff 0%, #fff7e8 100%);
+}
+
+.scope-link-circuit strong {
+  color: #4c1d95;
+}
+
+.scope-link-circuit small {
+  color: #6b21a8;
+}
+
+.scope-link-circuit em {
+  color: #7c2d12;
+}
+
+.scope-link-circuit:hover {
+  border-color: #a78bfa;
+  background: linear-gradient(135deg, #ede9fe 0%, #ffedd5 100%);
+}
+
+.scope-link-agent {
+  border-color: #b7d4be;
+  background: linear-gradient(135deg, #eefcf0 0%, #f3fbff 100%);
+}
+
+.scope-link-agent strong {
+  color: #065f46;
+}
+
+.scope-link-agent small {
+  color: #0f766e;
+}
+
+.scope-link-agent em {
+  color: #0c4a6e;
+}
+
+.scope-link-agent:hover {
+  border-color: #86efac;
+  background: linear-gradient(135deg, #dcfce7 0%, #e0f2fe 100%);
+}
+
 .mini-metrics {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -672,6 +723,35 @@ onMounted(loadStats)
   margin: 1rem 0 0;
   font-weight: 600;
   color: #1d4ed8;
+}
+
+.bottom-cta {
+  position: relative;
+  z-index: 1;
+  margin-top: 1rem;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.bottom-agent-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  border: 1px solid #7bb68a;
+  padding: 0.8rem 1.2rem;
+  text-decoration: none;
+  font-weight: 800;
+  color: #065f46;
+  background: linear-gradient(135deg, #dcfce7 0%, #e0f2fe 100%);
+  box-shadow: 0 10px 24px rgba(8, 88, 65, 0.14);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.bottom-agent-button:hover {
+  border-color: #38b173;
+  transform: translateY(-1px);
+  box-shadow: 0 14px 30px rgba(8, 88, 65, 0.18);
 }
 
 .status.error {
@@ -724,6 +804,10 @@ onMounted(loadStats)
   .panel-header {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .bottom-agent-button {
+    width: 100%;
   }
 }
 </style>

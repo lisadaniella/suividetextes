@@ -70,44 +70,4 @@ class InstitutionController extends BaseApiController
         return $this->successResponse(null, 204);
     }
 
-    /**
-     * Vérifier le matricule d'une institution (accès espace ministère)
-     * Requête publique : POST /api/institutions/verify-matricule
-     */
-    public function verifyMatricule(HttpRequest $request)
-    {
-        $request->validate([
-            'institution_id' => 'required|integer|exists:institutions,id',
-            'matricule' => 'required|string',
-        ]);
-
-        $mat = trim((string) $request->input('matricule'));
-        $institution = Institution::with('accessCode')->find($request->integer('institution_id'));
-
-        if (! $institution || ! $institution->accessCode || ! $institution->accessCode->is_active) {
-            return $this->errorResponse('Matricule invalide', 404);
-        }
-
-        if (! Hash::check($mat, $institution->accessCode->code_hash)) {
-            return $this->errorResponse('Matricule invalide', 404);
-        }
-
-        $accessToken = Str::random(64);
-        $expiresAt = now()->addMinutes(15);
-
-        Cache::put("institution_access:{$accessToken}", [
-            'institution_id' => $institution->id,
-            'expires_at' => $expiresAt->toIso8601String(),
-        ], $expiresAt);
-
-        return $this->successResponse([
-            'institution' => [
-                'id' => $institution->id,
-                'nom' => $institution->nom,
-                'sigle' => $institution->sigle,
-            ],
-            'access_token' => $accessToken,
-            'expires_at' => $expiresAt->toIso8601String(),
-        ], 200);
-    }
 }

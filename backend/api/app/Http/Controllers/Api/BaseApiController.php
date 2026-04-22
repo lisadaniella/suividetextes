@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Notification;
+use App\Models\RoleUserInstitution;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\EtapeCircuit;
@@ -163,6 +164,31 @@ class BaseApiController extends Controller
         return $activeStepInstitutionId !== null && $activeStepInstitutionId === $managedInstitutionId;
     }
 
+    /**
+     * Autorisation stricte d'action sur le workflow:
+     * seule l'institution de l'étape active peut valider/rejeter.
+     */
+    protected function canActOnActiveWorkflowStep(
+        string $texteType,
+        int $texteId,
+        ?int $circuitId
+    ): bool {
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        $managedInstitutionId = $this->managedInstitutionId();
+        if (! $managedInstitutionId || ! $circuitId) {
+            return false;
+        }
+
+        $completedCount = $this->getCompletedStepCount($texteType, $texteId);
+        $activeStep = $this->getStepAtIndex((int) $circuitId, $completedCount);
+        $activeStepInstitutionId = $activeStep?->institution_id ? (int) $activeStep->institution_id : null;
+
+        return $activeStepInstitutionId !== null && $activeStepInstitutionId === $managedInstitutionId;
+    }
+
     private function activeStepInstitutionId(string $texteType, int $texteId, int $circuitId): ?int
     {
         $steps = EtapeCircuit::query()
@@ -202,5 +228,76 @@ class BaseApiController extends Controller
 
         $normalized = Str::lower(trim((string) $role->nom));
         return str_contains($normalized, 'super') || str_contains($normalized, 'supra');
+    }
+
+    // ──────────────────────────────────────────────────────────────────────
+    // Helpers notifications & circuit
+    // ──────────────────────────────────────────────────────────────────────
+
+    /**
+     * Nombre d'étapes validées pour un texte (détermine l'étape active).
+     */
+    protected function getCompletedStepCount(string $texteType, int $texteId): int
+    {
+        return (int) HistoriqueEtapeTexte::query()
+            ->where('texte_type', $texteType)
+            ->where('texte_id', $texteId)
+            ->where('statut', 'valide')
+            ->whereNotNull('etape_circuit_id')
+            ->distinct('etape_circuit_id')
+            ->count('etape_circuit_id');
+    }
+
+    /**
+     * Retourne l'étape du circuit à l'index donné (0-based), triée par ordre.
+     */
+    protected function getStepAtIndex(int $circuitId, int $index): ?EtapeCircuit
+    {
+        return EtapeCircuit::query()
+            ->where('circuit_id', $circuitId)
+            ->orderBy('ordre')
+            ->skip($index)
+            ->first();
+    }
+
+    /**
+     * Nombre total d'étapes dans un circuit.
+     */
+    protected function getTotalSteps(int $circuitId): int
+    {
+        return (int) EtapeCircuit::where('circuit_id', $circuitId)->count();
+    }
+
+    /**
+     * Crée une notification pour chaque utilisateur d'une institution.
+     */
+    protected function notifyInstitutionUsers(
+        int $institutionId,
+        string $title,
+        string $message,
+        string $texteType,
+        int $texteId
+    ): void {
+        $userIds = User::query()
+            ->where('institution_id', $institutionId)
+            ->pluck('id')
+            ->merge(
+                RoleUserInstitution::query()
+                    ->where('institution_id', $institutionId)
+                    ->pluck('user_id')
+            )
+            ->unique()
+            ->filter();
+
+        foreach ($userIds as $userId) {
+            Notification::create([
+                'user_id'   => (int) $userId,
+                'text_type' => $texteType,
+                'text_id'   => $texteId,
+                'title'     => $title,
+                'message'   => $message,
+                'is_read'   => false,
+            ]);
+        }
     }
 }

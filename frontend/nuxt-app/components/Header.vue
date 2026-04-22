@@ -20,12 +20,11 @@
 
 <style scoped>
 .header {
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.06);
+  background: linear-gradient(135deg, #0d1e52 0%, #1642a8 38%, #1e5bcb 68%, #b57918 125%);
+  box-shadow: 0 4px 20px rgba(13, 30, 82, 0.35);
   position: sticky;
   top: 0;
   z-index: 100;
-  backdrop-filter: blur(14px);
 }
 
 .header-content {
@@ -50,32 +49,34 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #1e293b;
-  color: white;
+  background: rgba(255, 255, 255, 0.15);
+  color: #f5e170;
   font-size: 0.85rem;
   flex-shrink: 0;
+  border: 1px solid rgba(255,255,255,0.2);
 }
 
 .title {
   margin: 0;
   font-size: 1.05rem;
   font-weight: 800;
-  color: #243447;
+  color: #ffffff;
+  text-shadow: 0 1px 6px rgba(10, 30, 80, 0.3);
 }
 
 .subtitle {
   margin: 0;
   font-size: 0.82rem;
-  color: #7b8794;
+  color: rgba(200, 220, 255, 0.85);
 }
 
 .details-btn {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  border: 1px solid #d7dee7;
-  background: white;
-  color: #243447;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
   padding: 0.7rem 1.1rem;
   border-radius: 10px;
   text-decoration: none;
@@ -85,8 +86,8 @@
 }
 
 .details-btn:hover {
-  border-color: #b8c5d3;
-  background: #f8fafc;
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.2);
 }
 
 @media (max-width: 768px) {

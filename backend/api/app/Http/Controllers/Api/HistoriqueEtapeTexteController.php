@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Api;
 use App\Models\HistoriqueEtapeTexte;
 use App\Models\Decret;
 use App\Http\Requests\HistoriqueEtapeTexteRequest as Request;
+use App\Models\EtapeCircuit;
 use App\Models\Loi;
 use App\Models\Ordonnance;
+use Illuminate\Support\Facades\DB;
 
 class HistoriqueEtapeTexteController extends BaseApiController
 {
@@ -20,8 +22,66 @@ class HistoriqueEtapeTexteController extends BaseApiController
                 return $this->successResponse([]);
             }
 
-            $query->whereHasMorph('text', [Loi::class, Decret::class, Ordonnance::class], function ($builder) use ($institutionId) {
-                $builder->where('institution_id', $institutionId);
+            $accessibleCircuitIds = EtapeCircuit::query()
+                ->where('institution_id', $institutionId)
+                ->pluck('circuit_id')
+                ->unique()
+                ->values();
+
+            // Compatibilité legacy: certains historiques stockent texte_type court
+            // (decret/loi/ordonnance), d'autres en FQCN.
+            $decretIds = Decret::query()
+                ->where(function ($q) use ($institutionId, $accessibleCircuitIds) {
+                    $q->where('institution_id', $institutionId);
+                    if ($accessibleCircuitIds->isNotEmpty()) {
+                        $q->orWhereIn('circuit_id', $accessibleCircuitIds);
+                    }
+                })
+                ->pluck('id');
+
+            $loiIds = Loi::query()
+                ->where(function ($q) use ($institutionId, $accessibleCircuitIds) {
+                    $q->where('institution_id', $institutionId);
+                    if ($accessibleCircuitIds->isNotEmpty()) {
+                        $q->orWhereIn('circuit_id', $accessibleCircuitIds);
+                    }
+                })
+                ->pluck('id');
+
+            $ordonnanceIds = Ordonnance::query()
+                ->where(function ($q) use ($institutionId, $accessibleCircuitIds) {
+                    $q->where('institution_id', $institutionId);
+                    if ($accessibleCircuitIds->isNotEmpty()) {
+                        $q->orWhereIn('circuit_id', $accessibleCircuitIds);
+                    }
+                })
+                ->pluck('id');
+
+            if ($decretIds->isEmpty() && $loiIds->isEmpty() && $ordonnanceIds->isEmpty()) {
+                return $this->successResponse([]);
+            }
+
+            $query->where(function ($scoped) use ($decretIds, $loiIds, $ordonnanceIds) {
+                if ($decretIds->isNotEmpty()) {
+                    $scoped->orWhere(function ($q) use ($decretIds) {
+                        $q->whereIn('texte_id', $decretIds)
+                            ->whereIn(DB::raw('LOWER(texte_type)'), ['decret', strtolower(Decret::class)]);
+                    });
+                }
+
+                if ($loiIds->isNotEmpty()) {
+                    $scoped->orWhere(function ($q) use ($loiIds) {
+                        $q->whereIn('texte_id', $loiIds)
+                            ->whereIn(DB::raw('LOWER(texte_type)'), ['loi', strtolower(Loi::class)]);
+                    });
+                }
+
+                if ($ordonnanceIds->isNotEmpty()) {
+                    $scoped->orWhere(function ($q) use ($ordonnanceIds) {
+                        $q->whereIn('texte_id', $ordonnanceIds)
+                            ->whereIn(DB::raw('LOWER(texte_type)'), ['ordonnance', strtolower(Ordonnance::class)]);
+                    });
+                }
             });
         }
 
@@ -36,8 +96,18 @@ class HistoriqueEtapeTexteController extends BaseApiController
         }
 
         if (! $this->isSuperAdmin()) {
-            $text = $item->text;
-            if (! $text || ! $this->canAccessInstitutionId($text->institution_id ? (int) $text->institution_id : null)) {
+            $text = $item->text ?? $this->resolveLegacyText($item);
+            $rawType = strtolower((string) $item->texte_type);
+            $texteType = str_contains($rawType, 'loi')
+                ? 'loi'
+                : (str_contains($rawType, 'ordonnance') ? 'ordonnance' : 'decret');
+
+            if (! $text || ! $this->canAccessTextByWorkflow(
+                $texteType,
+                (int) $item->texte_id,
+                $text->institution_id ? (int) $text->institution_id : null,
+                $text->circuit_id ? (int) $text->circuit_id : null
+            )) {
                 return $this->errorResponse('Accès refusé à cet historique.', 403);
             }
         }
@@ -82,5 +152,29 @@ class HistoriqueEtapeTexteController extends BaseApiController
         }
         $item->delete();
         return $this->successResponse(null, 204);
+    }
+
+    private function resolveLegacyText(HistoriqueEtapeTexte $item)
+    {
+        $rawType = strtolower((string) $item->texte_type);
+        $textId = (int) $item->texte_id;
+
+        if ($textId <= 0) {
+            return null;
+        }
+
+        if ($rawType === 'decret' || $rawType === strtolower(Decret::class)) {
+            return Decret::find($textId);
+        }
+
+        if ($rawType === 'loi' || $rawType === strtolower(Loi::class)) {
+            return Loi::find($textId);
+        }
+
+        if ($rawType === 'ordonnance' || $rawType === strtolower(Ordonnance::class)) {
+            return Ordonnance::find($textId);
+        }
+
+        return null;
     }
 }

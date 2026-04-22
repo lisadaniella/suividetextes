@@ -7,6 +7,7 @@ use App\Models\EtapeCircuit;
 use App\Models\HistoriqueEtapeTexte;
 use App\Http\Requests\LoiRequest as Request;
 use Illuminate\Http\Request as HttpRequest;
+use Illuminate\Support\Str;
 
 class LoiController extends BaseApiController
 {
@@ -80,13 +81,12 @@ class LoiController extends BaseApiController
             return $this->errorResponse('Loi not found', 404);
         }
 
-        if (! $this->canAccessTextByWorkflow(
+        if (! $this->canActOnActiveWorkflowStep(
             'loi',
             (int) $item->id,
-            $item->institution_id ? (int) $item->institution_id : null,
             $item->circuit_id ? (int) $item->circuit_id : null
         )) {
-            return $this->errorResponse('Accès refusé à cette loi.', 403);
+            return $this->errorResponse('Cette étape n\'est plus active pour votre institution. La loi a déjà avancé dans le circuit. Une nouvelle action ne sera possible qu\'en cas de retour.', 403);
         }
 
         $commentaire = trim((string) $request->input('commentaire', ''));
@@ -98,6 +98,35 @@ class LoiController extends BaseApiController
         $item->save();
 
         $this->createHistoriqueEntry($item, 'rejete', $commentaire, $request->input('etape_circuit_id'));
+
+        // Notification : retour vers l'initiateur (étape 0) ou l'étape précédente
+        if ($item->circuit_id) {
+            $completedCount = $this->getCompletedStepCount('loi', $item->id);
+            if ($completedCount === 0) {
+                // Retour vers l'initiateur
+                if ($item->institution_id) {
+                    $this->notifyInstitutionUsers(
+                        (int) $item->institution_id,
+                        'Retour sur votre loi',
+                        "Le validateur a retourné le texte « {$item->titre} » avec la remarque : {$commentaire}",
+                        'loi',
+                        $item->id
+                    );
+                }
+            } else {
+                // Retour vers l'étape précédente
+                $prevStep = $this->getStepAtIndex((int) $item->circuit_id, $completedCount - 1);
+                if ($prevStep?->institution_id) {
+                    $this->notifyInstitutionUsers(
+                        (int) $prevStep->institution_id,
+                        'Retour sur une loi',
+                        "Un retour a été effectué sur le texte « {$item->titre} » : {$commentaire}",
+                        'loi',
+                        $item->id
+                    );
+                }
+            }
+        }
 
         return $this->successResponse([
             'message' => 'Retour enregistré, le dossier est gelé en attente de correction.',
@@ -112,13 +141,16 @@ class LoiController extends BaseApiController
             return $this->errorResponse('Loi not found', 404);
         }
 
-        if (! $this->canAccessTextByWorkflow(
+        if (Str::lower((string) $item->etat) !== 'retour') {
+            return $this->errorResponse('Cette action est autorisée uniquement après un rejet (retour).', 409);
+        }
+
+        if (! $this->canActOnActiveWorkflowStep(
             'loi',
             (int) $item->id,
-            $item->institution_id ? (int) $item->institution_id : null,
             $item->circuit_id ? (int) $item->circuit_id : null
         )) {
-            return $this->errorResponse('Accès refusé à cette loi.', 403);
+            return $this->errorResponse('Cette étape n\'est plus active pour votre institution. La loi a déjà avancé dans le circuit. Une nouvelle action ne sera possible qu\'en cas de retour.', 403);
         }
 
         $contenu = $request->input('contenu');
@@ -129,8 +161,24 @@ class LoiController extends BaseApiController
         $item->etat = 'en_cours';
         $item->save();
 
+        // Statut 'soumis' (pas 'valide') pour ne pas avancer l'index de l'étape active
         $commentaire = trim((string) $request->input('commentaire', 'Texte corrigé et renvoyé.'));
-        $this->createHistoriqueEntry($item, 'valide', $commentaire, $request->input('etape_circuit_id'));
+        $this->createHistoriqueEntry($item, 'soumis', $commentaire, $request->input('etape_circuit_id'));
+
+        // Notification : notifier le validateur de l'étape active
+        if ($item->circuit_id) {
+            $completedCount = $this->getCompletedStepCount('loi', $item->id);
+            $activeStep = $this->getStepAtIndex((int) $item->circuit_id, $completedCount);
+            if ($activeStep?->institution_id) {
+                $this->notifyInstitutionUsers(
+                    (int) $activeStep->institution_id,
+                    'Document corrigé à valider',
+                    "L'initiateur a corrigé et renvoyé le texte « {$item->titre} » pour votre validation.",
+                    'loi',
+                    $item->id
+                );
+            }
+        }
 
         return $this->successResponse([
             'message' => 'Texte corrigé et renvoyé. Le dossier est débloqué.',
@@ -145,13 +193,12 @@ class LoiController extends BaseApiController
             return $this->errorResponse('Loi not found', 404);
         }
 
-        if (! $this->canAccessTextByWorkflow(
+        if (! $this->canActOnActiveWorkflowStep(
             'loi',
             (int) $item->id,
-            $item->institution_id ? (int) $item->institution_id : null,
             $item->circuit_id ? (int) $item->circuit_id : null
         )) {
-            return $this->errorResponse('Accès refusé à cette loi.', 403);
+            return $this->errorResponse('Cette étape n\'est plus active pour votre institution. La loi a déjà avancé dans le circuit. Une nouvelle action ne sera possible qu\'en cas de retour.', 403);
         }
 
         $contenu = $request->input('contenu');
@@ -179,6 +226,20 @@ class LoiController extends BaseApiController
             $item->etat = 'en_cours';
         }
         $item->save();
+
+        // Notification : notifier l'institution de l'étape suivante
+        if ($item->circuit_id && $completedCount < $totalSteps) {
+            $nextStep = $this->getStepAtIndex((int) $item->circuit_id, $completedCount);
+            if ($nextStep?->institution_id) {
+                $this->notifyInstitutionUsers(
+                    (int) $nextStep->institution_id,
+                    'Nouveau texte à valider',
+                    "Le texte « {$item->titre} » est maintenant à l'étape {$nextStep->nom} et attend votre validation.",
+                    'loi',
+                    $item->id
+                );
+            }
+        }
 
         $message = ($totalSteps > 0 && $completedCount >= $totalSteps)
             ? 'Texte publié. Le circuit est complet.'
@@ -217,12 +278,18 @@ class LoiController extends BaseApiController
 
     private function createHistoriqueEntry(Loi $item, string $statut, string $commentaire, $etapeCircuitId = null): void
     {
-        $stepId = $etapeCircuitId ? (int) $etapeCircuitId : null;
-        if (! $stepId) {
-            $stepId = EtapeCircuit::query()
-                ->where('circuit_id', $item->circuit_id)
-                ->orderBy('ordre')
-                ->value('id');
+        $stepId = null;
+
+        if ($item->circuit_id) {
+            $activeStep = $this->getStepAtIndex(
+                (int) $item->circuit_id,
+                $this->getCompletedStepCount('loi', (int) $item->id)
+            );
+            $stepId = $activeStep?->id ? (int) $activeStep->id : null;
+        }
+
+        if (! $stepId && $etapeCircuitId) {
+            $stepId = (int) $etapeCircuitId;
         }
 
         if (! $stepId) {

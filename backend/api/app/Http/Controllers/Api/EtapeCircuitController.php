@@ -10,11 +10,7 @@ class EtapeCircuitController extends BaseApiController
     public function index()
     {
         $query = EtapeCircuit::query();
-
-        if (! $this->isSuperAdmin()) {
-            $this->scopeToManagedInstitution($query);
-        }
-
+        // Les agents doivent visualiser tout le circuit, même les étapes hors de leur institution.
         return $this->successResponse($query->get());
     }
 

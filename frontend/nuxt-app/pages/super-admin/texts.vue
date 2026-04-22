@@ -8,7 +8,7 @@
         <div class="hero-text">
           <button type="button" class="back-button" @click="goBack">Retour</button>
           <h1>Supervision des textes</h1>
-          <p>Vue consolidée des lois, décrets et ordonnances avec leurs états et institutions d'origine.</p>
+          <p>Vue consolidée des lois, arrêtés et ordonnances avec leurs états et institutions d'origine.</p>
         </div>
         <div class="hero-badge" aria-hidden="true">
           <span class="badge-icon">📄</span>
@@ -117,7 +117,7 @@ onMounted(async () => {
       })),
       ...decrets.map((item: any) => ({
         id: item.id,
-        type: 'Décret',
+        type: 'Arrêté',
         reference: item.numero_decret || '-',
         title: item.objet || '-',
         state: item.etat || '-',

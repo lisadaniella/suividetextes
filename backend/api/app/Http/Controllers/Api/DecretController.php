@@ -7,6 +7,7 @@ use App\Models\EtapeCircuit;
 use App\Models\HistoriqueEtapeTexte;
 use App\Http\Requests\DecretRequest as Request;
 use Illuminate\Http\Request as HttpRequest;
+use Illuminate\Support\Str;
 
 class DecretController extends BaseApiController
 {
@@ -21,7 +22,7 @@ class DecretController extends BaseApiController
     {
         $item = Decret::find($id);
         if (! $item) {
-            return $this->errorResponse('Decret not found', 404);
+            return $this->errorResponse('Arrêté introuvable.', 404);
         }
 
         if (! $this->canAccessTextByWorkflow(
@@ -30,7 +31,7 @@ class DecretController extends BaseApiController
             $item->institution_id ? (int) $item->institution_id : null,
             $item->circuit_id ? (int) $item->circuit_id : null
         )) {
-            return $this->errorResponse('Accès refusé à ce décret.', 403);
+            return $this->errorResponse('Accès refusé à cet arrêté.', 403);
         }
 
         return $this->successResponse($item);
@@ -40,7 +41,7 @@ class DecretController extends BaseApiController
     {
         $data = $request->only((new Decret)->getFillable());
 
-        // The UI does not always send a decree number at creation time.
+        // The UI does not always send an arrete number at creation time.
         if (empty($data['numero_decret'])) {
             do {
                 $candidate = 'DEC-' . now()->format('YmdHis') . '-' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 6));
@@ -66,7 +67,7 @@ class DecretController extends BaseApiController
         }
 
         if (empty($data['circuit_id'])) {
-            return $this->errorResponse('Aucun circuit actif pour le type décret/arrêté.', 422);
+            return $this->errorResponse('Aucun circuit actif pour le type arrêté.', 422);
         }
 
         $item = Decret::create($data);
@@ -77,16 +78,15 @@ class DecretController extends BaseApiController
     {
         $item = Decret::find($id);
         if (! $item) {
-            return $this->errorResponse('Decret not found', 404);
+            return $this->errorResponse('Arrêté introuvable.', 404);
         }
 
-        if (! $this->canAccessTextByWorkflow(
+        if (! $this->canActOnActiveWorkflowStep(
             'decret',
             (int) $item->id,
-            $item->institution_id ? (int) $item->institution_id : null,
             $item->circuit_id ? (int) $item->circuit_id : null
         )) {
-            return $this->errorResponse('Accès refusé à ce décret.', 403);
+            return $this->errorResponse('Cette étape n\'est plus active pour votre institution. L\'arrêté a déjà avancé dans le circuit. Une nouvelle action ne sera possible qu\'en cas de retour.', 403);
         }
 
         $commentaire = trim((string) $request->input('commentaire', ''));
@@ -99,6 +99,33 @@ class DecretController extends BaseApiController
 
         $this->createHistoriqueEntry($item, 'rejete', $commentaire, $request->input('etape_circuit_id'));
 
+        // Notification : retour vers l'initiateur (étape 0) ou l'étape précédente
+        if ($item->circuit_id) {
+            $completedCount = $this->getCompletedStepCount('decret', $item->id);
+            if ($completedCount === 0) {
+                if ($item->institution_id) {
+                    $this->notifyInstitutionUsers(
+                        (int) $item->institution_id,
+                        'Retour sur votre arrêté',
+                        "Le validateur a retourné l'arrêté « {$item->objet} » avec la remarque : {$commentaire}",
+                        'decret',
+                        $item->id
+                    );
+                }
+            } else {
+                $prevStep = $this->getStepAtIndex((int) $item->circuit_id, $completedCount - 1);
+                if ($prevStep?->institution_id) {
+                    $this->notifyInstitutionUsers(
+                        (int) $prevStep->institution_id,
+                        'Retour sur un arrêté',
+                        "Un retour a été effectué sur l'arrêté « {$item->objet} » : {$commentaire}",
+                        'decret',
+                        $item->id
+                    );
+                }
+            }
+        }
+
         return $this->successResponse([
             'message' => 'Retour enregistré, le dossier est gelé en attente de correction.',
             'data' => $item,
@@ -109,16 +136,19 @@ class DecretController extends BaseApiController
     {
         $item = Decret::find($id);
         if (! $item) {
-            return $this->errorResponse('Decret not found', 404);
+            return $this->errorResponse('Arrêté introuvable.', 404);
         }
 
-        if (! $this->canAccessTextByWorkflow(
+        if (Str::lower((string) $item->etat) !== 'retour') {
+            return $this->errorResponse('Cette action est autorisée uniquement après un rejet (retour).', 409);
+        }
+
+        if (! $this->canActOnActiveWorkflowStep(
             'decret',
             (int) $item->id,
-            $item->institution_id ? (int) $item->institution_id : null,
             $item->circuit_id ? (int) $item->circuit_id : null
         )) {
-            return $this->errorResponse('Accès refusé à ce décret.', 403);
+            return $this->errorResponse('Cette étape n\'est plus active pour votre institution. L\'arrêté a déjà avancé dans le circuit. Une nouvelle action ne sera possible qu\'en cas de retour.', 403);
         }
 
         $contenu = $request->input('contenu');
@@ -129,8 +159,24 @@ class DecretController extends BaseApiController
         $item->etat = 'en_cours';
         $item->save();
 
+        // Statut 'soumis' pour ne pas avancer l'index de l'étape active
         $commentaire = trim((string) $request->input('commentaire', 'Texte corrigé et renvoyé.'));
-        $this->createHistoriqueEntry($item, 'valide', $commentaire, $request->input('etape_circuit_id'));
+        $this->createHistoriqueEntry($item, 'soumis', $commentaire, $request->input('etape_circuit_id'));
+
+        // Notification : notifier le validateur de l'étape active
+        if ($item->circuit_id) {
+            $completedCount = $this->getCompletedStepCount('decret', $item->id);
+            $activeStep = $this->getStepAtIndex((int) $item->circuit_id, $completedCount);
+            if ($activeStep?->institution_id) {
+                $this->notifyInstitutionUsers(
+                    (int) $activeStep->institution_id,
+                    'Document corrigé à valider',
+                    "L'initiateur a corrigé et renvoyé l'arrêté « {$item->objet} » pour votre validation.",
+                    'decret',
+                    $item->id
+                );
+            }
+        }
 
         return $this->successResponse([
             'message' => 'Texte corrigé et renvoyé. Le dossier est débloqué.',
@@ -142,16 +188,15 @@ class DecretController extends BaseApiController
     {
         $item = Decret::find($id);
         if (! $item) {
-            return $this->errorResponse('Decret not found', 404);
+            return $this->errorResponse('Arrêté introuvable.', 404);
         }
 
-        if (! $this->canAccessTextByWorkflow(
+        if (! $this->canActOnActiveWorkflowStep(
             'decret',
             (int) $item->id,
-            $item->institution_id ? (int) $item->institution_id : null,
             $item->circuit_id ? (int) $item->circuit_id : null
         )) {
-            return $this->errorResponse('Accès refusé à ce décret.', 403);
+            return $this->errorResponse('Cette étape n\'est plus active pour votre institution. L\'arrêté a déjà avancé dans le circuit. Une nouvelle action ne sera possible qu\'en cas de retour.', 403);
         }
 
         $contenu = $request->input('contenu');
@@ -180,6 +225,20 @@ class DecretController extends BaseApiController
         }
         $item->save();
 
+        // Notification : notifier l'institution de l'étape suivante
+        if ($item->circuit_id && $completedCount < $totalSteps) {
+            $nextStep = $this->getStepAtIndex((int) $item->circuit_id, $completedCount);
+            if ($nextStep?->institution_id) {
+                $this->notifyInstitutionUsers(
+                    (int) $nextStep->institution_id,
+                    'Nouveau texte à valider',
+                    "L'arrêté « {$item->objet} » est maintenant à l'étape {$nextStep->nom} et attend votre validation.",
+                    'decret',
+                    $item->id
+                );
+            }
+        }
+
         $message = ($totalSteps > 0 && $completedCount >= $totalSteps)
             ? 'Texte publié. Le circuit est complet.'
             : 'Étape validée. Le texte avance au prochain jalon.';
@@ -190,12 +249,12 @@ class DecretController extends BaseApiController
     public function update(Request $request, $id)
     {
         if (! $this->isSuperAdmin()) {
-            return $this->errorResponse('Seul un super administrateur peut modifier un décret.', 403);
+            return $this->errorResponse('Seul un super administrateur peut modifier un arrêté.', 403);
         }
 
         $item = Decret::find($id);
         if (! $item) {
-            return $this->errorResponse('Decret not found', 404);
+            return $this->errorResponse('Arrêté introuvable.', 404);
         }
         $item->update($request->only($item->getFillable()));
         return $this->successResponse($item);
@@ -204,12 +263,12 @@ class DecretController extends BaseApiController
     public function destroy($id)
     {
         if (! $this->isSuperAdmin()) {
-            return $this->errorResponse('Seul un super administrateur peut supprimer un décret.', 403);
+            return $this->errorResponse('Seul un super administrateur peut supprimer un arrêté.', 403);
         }
 
         $item = Decret::find($id);
         if (! $item) {
-            return $this->errorResponse('Decret not found', 404);
+            return $this->errorResponse('Arrêté introuvable.', 404);
         }
         $item->delete();
         return $this->successResponse(null, 204);
@@ -217,12 +276,18 @@ class DecretController extends BaseApiController
 
     private function createHistoriqueEntry(Decret $item, string $statut, string $commentaire, $etapeCircuitId = null): void
     {
-        $stepId = $etapeCircuitId ? (int) $etapeCircuitId : null;
-        if (! $stepId) {
-            $stepId = EtapeCircuit::query()
-                ->where('circuit_id', $item->circuit_id)
-                ->orderBy('ordre')
-                ->value('id');
+        $stepId = null;
+
+        if ($item->circuit_id) {
+            $activeStep = $this->getStepAtIndex(
+                (int) $item->circuit_id,
+                $this->getCompletedStepCount('decret', (int) $item->id)
+            );
+            $stepId = $activeStep?->id ? (int) $activeStep->id : null;
+        }
+
+        if (! $stepId && $etapeCircuitId) {
+            $stepId = (int) $etapeCircuitId;
         }
 
         if (! $stepId) {

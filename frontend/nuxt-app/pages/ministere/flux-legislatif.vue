@@ -4,7 +4,7 @@
       <div>
         <button type="button" class="back-button" @click="goBack">Retour</button>
         <h1>Flux législatif</h1>
-        <p>Ensemble des lois, décrets et ordonnances de votre institution.</p>
+        <p>Ensemble des lois, arrêtés et ordonnances de votre institution.</p>
       </div>
       <div class="hero-gold-bar" aria-hidden="true"></div>
     </header>
@@ -19,7 +19,7 @@
       </article>
       <article class="kpi-card">
         <div class="gold-line" aria-hidden="true"></div>
-        <span>Décrets</span>
+        <span>Arrêtés</span>
         <strong>{{ decrets.length }}</strong>
       </article>
       <article class="kpi-card">
@@ -42,7 +42,7 @@
         <tbody>
           <tr v-for="entry in allTexts" :key="`${entry.type}-${entry.id}`">
             <td>{{ entry.type }}</td>
-            <td>{{ entry.titre || entry.nom || '-' }}</td>
+            <td>{{ entry.titre || entry.objet || entry.nom || '-' }}</td>
             <td>{{ entry.etat || entry.statut || '-' }}</td>
           </tr>
         </tbody>
@@ -72,7 +72,7 @@ const ordonnances = ref<any[]>([])
 
 const allTexts = computed(() => [
   ...laws.value.map((entry: any) => ({ ...entry, type: 'Loi' })),
-  ...decrets.value.map((entry: any) => ({ ...entry, type: 'Décret' })),
+  ...decrets.value.map((entry: any) => ({ ...entry, type: 'Arrêté' })),
   ...ordonnances.value.map((entry: any) => ({ ...entry, type: 'Ordonnance' })),
 ])
 
@@ -95,11 +95,11 @@ async function loadData() {
     ])
 
     const lois = loisResult.status === 'fulfilled' ? loisResult.value : []
-    const decrets = decretsResult.status === 'fulfilled' ? decretsResult.value : []
+    const decretsData = decretsResult.status === 'fulfilled' ? decretsResult.value : []
     const ordonnancesData = ordonnancesResult.status === 'fulfilled' ? ordonnancesResult.value : []
 
     laws.value = lois.filter((entry: any) => Number(entry.institution_id) === institutionId)
-    decrets.value = decrets.filter((entry: any) => Number(entry.institution_id) === institutionId)
+    decrets.value = decretsData.filter((entry: any) => Number(entry.institution_id) === institutionId)
     ordonnances.value = ordonnancesData.filter((entry: any) => Number(entry.institution_id) === institutionId)
 
     const allFailed = loisResult.status === 'rejected'

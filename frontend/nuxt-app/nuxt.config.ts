@@ -17,6 +17,9 @@ const cspPolicy = [
 export default defineNuxtConfig({
   compatibilityDate: '2026-02-03',
   ssr: true,
+  experimental: {
+    appManifest: false,
+  },
   sourcemap: {
     server: false,
     client: false

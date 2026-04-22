@@ -14,6 +14,8 @@ class EtapeCircuit extends Model
     protected $fillable = [
         'circuit_id',
         'ordre',
+        'nom',
+        'description',
         'institution_id',
         'obligatoire',
         'peut_retourner',

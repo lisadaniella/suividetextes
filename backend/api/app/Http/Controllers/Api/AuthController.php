@@ -39,8 +39,6 @@ class AuthController extends BaseApiController
         $request->validate([
             'email' => 'required|email',
             'password' => 'required',
-            'institution_id' => 'nullable|integer',
-            'institution_access_token' => 'nullable|string',
         ]);
 
         $user = User::where('email', $request->email)->first();
@@ -51,35 +49,11 @@ class AuthController extends BaseApiController
             ]);
         }
 
-        $institutionId = (int) $request->input('institution_id');
-        $accessToken = (string) $request->input('institution_access_token');
-        $hasInstitutionAccessProof = $institutionId > 0 && $accessToken !== '';
-
-        // Verrou principal: sans preuve matricule, seul un super admin peut se connecter.
-        if (!$hasInstitutionAccessProof && !$this->isSuperAdminUser($user)) {
-            throw ValidationException::withMessages([
-                'institution_access' => ['Validation ministérielle requise avant connexion.'],
-            ]);
-        }
-
-        // Si une preuve matricule est fournie, elle doit correspondre à l'institution du compte.
-        if ($hasInstitutionAccessProof) {
-            $cachePayload = Cache::get("institution_access:{$accessToken}");
-            $cachedInstitutionId = (int) ($cachePayload['institution_id'] ?? 0);
-
-            if (!$user->institution_id || $cachedInstitutionId !== (int) $user->institution_id || $cachedInstitutionId !== $institutionId) {
-                throw ValidationException::withMessages([
-                    'institution_access' => ['Matricule de sécurité invalide ou expiré.'],
-                ]);
-            }
-        }
-
         $user->forceFill([
             'last_login_at' => now(),
             'last_login_ip' => $request->ip(),
         ])->save();
 
-        // Créer un token API Sanctum valide 365 jours
         $token = $user->createToken('api-token', ['*'], now()->addDays(365))->plainTextToken;
 
         return $this->successResponse([

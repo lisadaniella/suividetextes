@@ -311,11 +311,11 @@
     <section class="activity-card">
       <div class="activity-header">
         <div class="activity-title-block">
-          <h2>Suivi des connexions des agents</h2>
+          <h2>Suivi des connexions des intervenants</h2>
           <p>Historique en temps réel des dernières connexions</p>
         </div>
         <div class="activity-controls">
-          <span class="activity-badge">{{ filteredAgentActivityRows.length }} agent{{ filteredAgentActivityRows.length !== 1 ? 's' : '' }}</span>
+          <span class="activity-badge">{{ filteredActivityRows.length }} intervenant{{ filteredActivityRows.length !== 1 ? 's' : '' }}</span>
           <select id="activity-institution-filter" v-model="selectedActivityInstitution" class="activity-select">
             <option value="">Toutes les institutions</option>
             <option v-for="institutionName in activityInstitutionOptions" :key="institutionName" :value="institutionName">
@@ -327,6 +327,7 @@
             <option value="online">Connecté</option>
             <option value="offline">Hors ligne</option>
           </select>
+          <button class="export-btn" @click="exportActivityCSV">⬇ Exporter CSV</button>
         </div>
       </div>
 
@@ -344,7 +345,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="entry in filteredAgentActivityRows" :key="`activity-${entry.id}`" class="activity-row">
+            <tr v-for="entry in filteredActivityRows" :key="`activity-${entry.id}`" class="activity-row">
               <td class="cell-day">{{ entry.last_login_day || '-' }}</td>
               <td class="cell-name">{{ [entry.nom, entry.prenom].filter(Boolean).join(' ') || '-' }}</td>
               <td><span class="tag-institution">{{ entry.institution || '-' }}</span></td>
@@ -358,8 +359,8 @@
                 </span>
               </td>
             </tr>
-            <tr v-if="filteredAgentActivityRows.length === 0">
-              <td colspan="7" class="empty-state">Aucun agent trouvé pour ce filtre.</td>
+            <tr v-if="filteredActivityRows.length === 0">
+              <td colspan="7" class="empty-state">Aucun intervenant trouvé pour ce filtre.</td>
             </tr>
           </tbody>
         </table>
@@ -471,9 +472,7 @@ const coveredInstitutionsCount = computed(() => {
   return new Set(entityAdminUsers.value.map((entry) => entry.institution_id).filter(Boolean)).size
 })
 
-const agentActivityRows = computed(() => {
-  return activityRows.value.filter((entry) => isAgentRoleName(entry.role))
-})
+const allIntervenantsRows = computed(() => activityRows.value)
 
 const activityInstitutionOptions = computed(() => {
   return institutions.value
@@ -482,8 +481,8 @@ const activityInstitutionOptions = computed(() => {
     .sort((a, b) => a.localeCompare(b, 'fr'))
 })
 
-const filteredAgentActivityRows = computed(() => {
-  let filtered = agentActivityRows.value
+const filteredActivityRows = computed(() => {
+  let filtered = allIntervenantsRows.value
 
   if (selectedActivityInstitution.value) {
     filtered = filtered.filter((entry) => entry.institution === selectedActivityInstitution.value)
@@ -498,7 +497,34 @@ const filteredAgentActivityRows = computed(() => {
   return filtered
 })
 
-const connectedAgentsCount = computed(() => filteredAgentActivityRows.value.filter((entry) => !!entry.is_online).length)
+const connectedAgentsCount = computed(() => filteredActivityRows.value.filter((entry) => !!entry.is_online).length)
+
+function exportActivityCSV() {
+  const rows = filteredActivityRows.value
+  const headers = ['Jour', 'Nom', 'Prénom', 'Institution', 'Rôle', 'Email', 'Adresse IP', 'Statut']
+  const csvRows = [
+    headers.join(';'),
+    ...rows.map((r) =>
+      [
+        r.last_login_day || '',
+        r.nom || '',
+        r.prenom || '',
+        r.institution || '',
+        r.role || '',
+        r.email || '',
+        r.last_login_ip || '',
+        r.is_online ? 'Connecté' : 'Hors ligne',
+      ].join(';'),
+    ),
+  ]
+  const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = 'intervenants.csv'
+  a.click()
+  URL.revokeObjectURL(url)
+}
 
 const filteredInstitutions = computed(() => {
   const term = normalizeText(institutionSearch.value)
@@ -1288,6 +1314,24 @@ select:focus {
 .activity-select:focus {
   outline: none;
   border-color: rgba(255, 255, 255, 0.65);
+}
+
+.export-btn {
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  border-radius: 10px;
+  color: #ffffff;
+  padding: 0.42rem 0.85rem;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s;
+}
+
+.export-btn:hover {
+  background: rgba(255, 255, 255, 0.26);
 }
 
 table {

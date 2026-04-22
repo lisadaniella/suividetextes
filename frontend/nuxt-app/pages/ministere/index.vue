@@ -127,7 +127,7 @@
             <strong>{{ lawsCount }}</strong>
           </div>
           <div class="mini-metric">
-            <span>Décrets</span>
+            <span>Arrêtés</span>
             <strong>{{ decretsCount }}</strong>
           </div>
           <div class="mini-metric">
@@ -233,7 +233,7 @@ const statCards = computed(() => [
 const overviewItems = computed(() => [
   { label: 'Institution', value: institutionShortName.value, detail: institutionName.value },
   { label: 'Comptes locaux', value: institutionUsersCount.value, detail: 'Utilisateurs rattachés à votre entité' },
-  { label: 'Portefeuille textes', value: textsCount.value, detail: 'Lois, décrets et ordonnances associés' },
+  { label: 'Portefeuille textes', value: textsCount.value, detail: 'Lois, arrêtés et ordonnances associés' },
   { label: 'Éléments en cours', value: openTextsCount.value, detail: 'Textes non finalisés dans le périmètre' },
 ])
 

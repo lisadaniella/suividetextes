@@ -3,22 +3,30 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "packageManager": "npm@10.9.3",
+  "engines": {
+    "node": "22.20.x",
+    "npm": "10.9.x"
+  },
   "scripts": {
     "copy:images": "if not exist public\\images mkdir public\\images && xcopy images public\\images /E /Y /I",
     "dev": "npm run copy:images && nuxt dev",
     "build": "npm run copy:images && nuxt build",
+    "typecheck": "nuxi typecheck",
     "start": "nuxt preview --port 3000",
     "preview": "nuxt preview --port 3000"
   },
   "devDependencies": {
-    "@nuxt/devtools": "^1.0.0",
-    "@types/node": "^25.2.0",
-    "nuxt": "^3.8.0",
-    "typescript": "^5.0.0",
-    "vue": "^3.3.0",
-    "@nuxtjs/tailwindcss": "^6.0.0"
+    "@nuxt/devtools": "1.7.0",
+    "@nuxtjs/tailwindcss": "6.14.0",
+    "@types/node": "25.6.0",
+    "nuxt": "3.21.2",
+    "typescript": "5.9.3",
+    "vue": "3.5.32"
   },
   "dependencies": {
-    "@nuxtjs/color-mode": "^3.3.0"
+    "@nuxtjs/color-mode": "3.5.2",
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "5.6.205"
   }
 }

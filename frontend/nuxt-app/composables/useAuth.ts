@@ -11,14 +11,15 @@ import { ref } from 'vue'
  * Stocke le token dans localStorage sous la clé 'api_token'.
  */
 
+interface InstitutionAccessContext {
+  institutionId: number
+  accessToken: string
+  expiresAt: string
+}
+
 const token = ref<string | null>(null)
 const user = ref<any>(null)
 let initialized = false
-
-type InstitutionAccessContext = {
-  institutionId?: number | null
-  accessToken?: string | null
-}
 
 type LoginOptions = {
   mode?: 'default' | 'super-admin'
@@ -69,11 +70,6 @@ return firstMessage || 'Vous n\'êtes pas éligible à ce procédé ou vos ident
 
   async function login(email: string, password: string, accessContext?: InstitutionAccessContext, options?: LoginOptions) {
     const payload: Record<string, any> = { email, password }
-
-    if (accessContext?.institutionId && accessContext?.accessToken) {
-      payload.institution_id = accessContext.institutionId
-      payload.institution_access_token = accessContext.accessToken
-    }
 
     let res: Response
     try {

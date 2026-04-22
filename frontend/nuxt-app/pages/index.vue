@@ -14,7 +14,7 @@
 
             <h1 class="mt-3 max-w-3xl text-2xl md:text-4xl font-black leading-[0.98] text-[#23364a]">
               Suivi Interministériel des
-              <span class="block text-[#2f73c5]">Décrets &amp; Ordonnances</span>
+              <span class="block text-[#2f73c5]">Lois, Arrêtés &amp; Ordonnances</span>
             </h1>
 
             <p class="mt-4 max-w-2xl text-sm md:text-base leading-7 text-[#536579]">
@@ -156,7 +156,7 @@
         <div class="flex flex-col items-center text-center mb-8">
           <h3 class="text-lg md:text-xl font-bold text-[#2c3e50]">Suivi détaillé des textes législatifs</h3>
           <p class="text-sm md:text-base text-[#7f8c8d] mt-2 leading-6 max-w-2xl">
-            Consultez l'état d'avancement des lois, décrets et ordonnances en cours. Recherchez par titre ou référence pour accéder aux détails complets.
+            Consultez l'état d'avancement des lois, arrêtés et ordonnances en cours. Recherchez par titre ou référence pour accéder aux détails complets.
           </p>
           <div class="mt-5 w-full border-t border-[#d4dbe3]"></div>
         </div>
@@ -198,8 +198,8 @@
                 <button class="px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">
                   ⊕ Filter
                 </button>
-                <button class="px-4 py-2 bg-black border border-gray-800 rounded-lg text-sm font-medium text-white hover:bg-gray-900 transition-colors">
-                  ⬇ Exporter (PDF)
+                <button class="px-4 py-2 bg-black border border-gray-800 rounded-lg text-sm font-medium text-white hover:bg-gray-900 transition-colors" @click="exportTextsCSV">
+                  ⬇ Exporter (CSV)
                 </button>
               </div>
             </div>
@@ -210,10 +210,10 @@
             <table class="w-full">
               <thead>
                 <tr class="bg-gray-50 border-b border-gray-200">
-                  <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase">Titre de la Loi / Décret</th>
+                  <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase">Titre de la loi / arrêté</th>
                   <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase">Référence</th>
                   <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase">Étape Actuelle</th>
-                  <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase">Service</th>
+                  <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase">Service / Agent responsable</th>
                   <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase">Délais (JRS)</th>
                   <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase">Statut</th>
                 </tr>
@@ -232,15 +232,19 @@
                     </div>
                   </td>
                   <td class="px-6 py-4 text-sm text-gray-700">{{ text.reference }}</td>
-                  <td class="px-6 py-4 text-sm text-gray-700">{{ text.etape }}</td>
+                  <td class="px-6 py-4 text-sm text-gray-700">
+                    <p class="font-semibold text-gray-800">{{ text.etape }}</p>
+                    <p class="text-xs text-gray-500 mt-1">Position: {{ text.etapePosition }}</p>
+                  </td>
                   <td class="px-6 py-4 text-sm text-gray-700">
                     <div class="flex items-center gap-2">
-                      <img
-                        :src="`https://ui-avatars.com/api/?name=${text.service}&background=random&size=32&rounded=true`"
-                        :alt="text.service"
-                        class="w-6 h-6 rounded-full"
-                      />
-                      <span>{{ text.service }}</span>
+                      <span class="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center text-xs font-bold text-blue-700">
+                        {{ (text.service || '-').charAt(0).toUpperCase() }}
+                      </span>
+                      <div>
+                        <p class="font-medium text-gray-800">{{ text.service }}</p>
+                        <p class="text-xs text-gray-500">{{ text.roleResponsable }} · Agent {{ text.agentResponsable }}</p>
+                      </div>
                     </div>
                   </td>
                   <td class="px-6 py-4">
@@ -248,6 +252,7 @@
                       <span>⏱</span>
                       <span class="font-medium">{{ text.delais }}</span>
                     </div>
+                    <p class="text-xs mt-1" :class="getDelayLabelStyle(text.delaisLabel)">{{ text.delaisLabel }}</p>
                   </td>
                   <td class="px-6 py-4">
                     <span
@@ -286,7 +291,7 @@
 
             <!-- Dernière mise à jour -->
             <div class="text-right text-xs text-gray-500 mt-4 pt-4 border-t border-gray-200">
-              <span>⏱ DERNIÈRE MISE À JOUR: AU JOUR D'HUI À 09:42</span>
+              <span>⏱ DERNIÈRE MISE À JOUR : {{ lastUpdated || 'En attente…' }}</span>
             </div>
           </div>
         </div>
@@ -303,7 +308,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRuntimeConfig } from '#app'
 
 // Configuration
@@ -318,59 +323,82 @@ const institutionsLoading = ref(false)
 const institutionsError = ref('')
 const normalizedInstitutionQuery = computed(() => institutionSearchLevel2.value.trim().toLowerCase())
 
-// Mock data pour les textes législatifs
-const textsData = ref<any[]>([
-  {
-    titre: 'Projet de Loi portant réorganisation foncière',
-    institution: 'GABON REPUBLIQUE',
-    reference: 'PL-2024-089/MIN-ECO',
-    etape: 'Examen Juridique',
-    service: 'Jean-Pierre Mba',
-    delais: 12,
-    statut: 'EN COURS',
-    highlighted: false
-  },
-  {
-    titre: 'Décret d\'application des mesures sanitaires d\'urgence',
-    institution: 'GABON REPUBLIQUE',
-    reference: 'DEC-2024-112/SANT',
-    etape: 'Attente Signature',
-    service: 'Awa Diop',
-    delais: 4,
-    statut: 'SIGNATURE',
-    highlighted: false
-  },
-  {
-    titre: 'Ordonnance sur le financement des PME',
-    institution: 'GABON REPUBLIQUE',
-    reference: 'ORD-2023-045/FIN',
-    etape: 'Validé',
-    service: 'Luc Nze',
-    delais: 28,
-    statut: 'VALIDÉ',
-    highlighted: true
-  },
-  {
-    titre: 'Loi de Programmation Militaire 2024-2028',
-    institution: 'GABON REPUBLIQUE',
-    reference: 'LPM-2024-001/DEF',
-    etape: 'Avis Technique',
-    service: 'Marc Ondo',
-    delais: 15,
-    statut: 'BLOQUÉ',
-    highlighted: false
-  },
-  {
-    titre: 'Décret sur la protection des forêts primaires',
-    institution: 'GABON REPUBLIQUE',
-    reference: 'DEC-2024-056/ENV',
-    etape: 'Rédaction Initiale',
-    service: 'Marie Bongho',
-    delais: 2,
-    statut: 'EN COURS',
-    highlighted: false
+// Données des textes législatifs (chargées depuis l'API)
+const textsData = ref<any[]>([])
+const lastUpdated = ref('')
+let pollingTimer: ReturnType<typeof setInterval> | null = null
+
+function mapEtatToStatut(etat: string): string {
+  switch ((etat || '').toLowerCase()) {
+    case 'publie':
+    case 'valide': return 'VALIDÉ'
+    case 'retour': return 'BLOQUÉ'
+    default: return 'EN COURS'
   }
-])
+}
+
+function normalizeDelayLabel(label: string): string {
+  const value = (label || '').toLowerCase()
+  if (value.includes('depasse')) return 'Dépassement'
+  if (value.includes('proche')) return 'Échéance proche'
+  return 'Dans les délais'
+}
+
+async function loadTexts() {
+  try {
+    const res = await fetch(`${apiBase}/textes-publics`)
+    if (!res.ok) return
+    const data = await res.json()
+    const list: any[] = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : [])
+    textsData.value = list.map((item) => ({
+      titre: item.titre || item.objet || '-',
+      institution: item.institution || '-',
+      reference: item.reference || '-',
+      etape: item.etape || '-',
+      etapePosition: item.etape_position || '-',
+      service: item.institution_responsable || item.institution || '-',
+      roleResponsable: item.role_responsable || '-',
+      agentResponsable: item.agent_responsable || 'Non affecté',
+      delais: item.delais_jours != null ? item.delais_jours : '-',
+      delaisLabel: normalizeDelayLabel(item.delais_libelle || ''),
+      statut: mapEtatToStatut(item.etat),
+      highlighted: false,
+    }))
+    const now = new Date()
+    lastUpdated.value = now.toLocaleDateString('fr-FR') + ' à ' + now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+  } catch {
+    // silence réseau
+  }
+}
+
+function exportTextsCSV() {
+  const rows = filteredTexts.value
+  const headers = ['Titre', 'Référence', 'Étape', 'Position étape', 'Institution responsable', 'Rôle responsable', 'Agent (masqué)', 'Délais (jours)', 'État délai', 'Statut']
+  const csvRows = [
+    headers.join(';'),
+    ...rows.map((t) =>
+      [
+        `"${(t.titre || '').replace(/"/g, '""')}"`,
+        t.reference || '',
+        t.etape || '',
+        t.etapePosition || '',
+        t.service || '',
+        t.roleResponsable || '',
+        t.agentResponsable || '',
+        t.delais !== '-' ? t.delais : '',
+        t.delaisLabel || '',
+        t.statut || '',
+      ].join(';'),
+    ),
+  ]
+  const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = 'textes-legislatifs.csv'
+  a.click()
+  URL.revokeObjectURL(url)
+}
 
 // Filtrée liste d'institutions (afficher 10 au max pour remplir 2 lignes de 5)
 const filteredInstitutionsList = computed(() => {
@@ -410,7 +438,7 @@ const validationRate = computed(() => {
   return Math.round((validated / total) * 100)
 })
 
-// Charger les institutions
+// Charger les institutions et les textes publics
 onMounted(async () => {
   institutionsLoading.value = true
   institutionsError.value = ''
@@ -426,17 +454,23 @@ onMounted(async () => {
         institutions.value = []
       }
     } else {
-      console.error('Erreur API:', res.status, res.statusText)
       institutions.value = []
       institutionsError.value = 'Impossible de charger les institutions depuis l\'API.'
     }
-  } catch (err) {
-    console.error('Erreur lors du chargement des institutions', err)
+  } catch {
     institutions.value = []
     institutionsError.value = 'Erreur réseau lors du chargement des institutions.'
   } finally {
     institutionsLoading.value = false
   }
+
+  // Chargement initial des textes + polling toutes les 30 secondes
+  await loadTexts()
+  pollingTimer = setInterval(loadTexts, 30_000)
+})
+
+onUnmounted(() => {
+  if (pollingTimer) clearInterval(pollingTimer)
 })
 
 // Obtenir l'icône de l'institution
@@ -474,6 +508,12 @@ const getStatusDotColor = (statut: string) => {
     'BLOQUÉ': 'bg-red-500'
   }
   return colors[statut] || 'bg-gray-500'
+}
+
+const getDelayLabelStyle = (label: string) => {
+  if (label === 'Dépassement') return 'text-red-600 font-semibold'
+  if (label === 'Échéance proche') return 'text-amber-600 font-semibold'
+  return 'text-emerald-600 font-semibold'
 }
 
 // Navigation vers une institution
