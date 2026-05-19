@@ -1,40 +1,55 @@
 <template>
   <div class="entity-subpage">
-    <header class="hero-header">
-      <div>
-        <button type="button" class="back-button" @click="goBack">Retour</button>
-        <h1>Surveillance active</h1>
-        <p>Notifications liées à votre institution.</p>
+
+    <div class="relative overflow-hidden" style="min-height: 180px; padding-bottom: 52px;">
+      <div class="absolute inset-0" style="background-image: url('/images/bureau.png'); background-size: cover; background-position: center top;"></div>
+      <div class="absolute inset-0" style="background: linear-gradient(to right, rgba(11,37,98,0.94) 0%, rgba(26,79,175,0.88) 50%, rgba(43,131,212,0.82) 100%);"></div>
+      <div class="absolute inset-0" style="opacity: 0.06; background-image: repeating-linear-gradient(135deg, white 0px, white 1px, transparent 1px, transparent 24px);"></div>
+      <div class="relative z-10 px-6 pt-4 pb-2">
+        <button type="button" @click="goBack" class="hero-back-btn">Retour</button>
+        <div style="text-align: center; padding-bottom: 8px;">
+          <p style="color: #93c5fd; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; margin: 0 0 12px;">Administration · Entité</p>
+          <h1 style="color: white; font-size: 1.75rem; font-weight: 900; letter-spacing: -0.02em; margin: 0 0 8px; text-shadow: 0 2px 8px rgba(0,0,0,0.3);">Surveillance active</h1>
+          <p style="color: #bfdbfe; font-size: 13px; font-weight: 500; margin: 0;">Notifications liées à votre institution.</p>
+        </div>
       </div>
-      <div class="hero-gold-bar" aria-hidden="true"></div>
-    </header>
+      <svg class="absolute bottom-0 left-0 w-full" viewBox="0 0 1440 60" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M0,60 C240,10 480,50 720,30 C960,10 1200,50 1440,20 L1440,60 Z" fill="white"/>
+      </svg>
+    </div>
 
-    <AppAlert v-if="error" type="error" :message="error" />
+    <div class="sa-content">
+      <AppAlert v-if="error" type="error" :message="error" />
 
-    <section class="kpi-grid">
-      <article class="kpi-card">
-        <div class="gold-line" aria-hidden="true"></div>
-        <span>Total notifications</span>
-        <strong>{{ notifications.length }}</strong>
-      </article>
-      <article class="kpi-card">
-        <div class="gold-line" aria-hidden="true"></div>
-        <span>Non lues</span>
-        <strong>{{ unreadCount }}</strong>
-      </article>
-    </section>
+      <section class="kpi-grid">
+        <article class="kpi-card">
+          <div class="kpi-icon">🔔</div>
+          <div class="kpi-copy">
+            <p class="kpi-label">Total notifications</p>
+            <p class="kpi-value">{{ notifications.length }}</p>
+          </div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-icon">⚡</div>
+          <div class="kpi-copy">
+            <p class="kpi-label">Non lues</p>
+            <p class="kpi-value">{{ unreadCount }}</p>
+          </div>
+        </article>
+      </section>
 
-    <section class="panel">
-      <h2>Liste des alertes</h2>
-      <ul v-if="notifications.length" class="notification-list">
-        <li v-for="entry in notifications" :key="entry.id">
-          <strong>{{ entry.titre || entry.title || 'Notification' }}</strong>
-          <p>{{ entry.message || entry.contenu || '-' }}</p>
-          <small>{{ entry.is_read ? 'Lue' : 'Non lue' }}</small>
-        </li>
-      </ul>
-      <p v-else class="empty">Aucune notification dans le périmètre actuel.</p>
-    </section>
+      <section class="panel">
+        <h2>Liste des alertes</h2>
+        <ul v-if="notifications.length" class="notification-list">
+          <li v-for="entry in notifications" :key="entry.id">
+            <strong>{{ entry.titre || entry.title || 'Notification' }}</strong>
+            <p>{{ entry.message || entry.contenu || '-' }}</p>
+            <small>{{ entry.is_read ? 'Lue' : 'Non lue' }}</small>
+          </li>
+        </ul>
+        <p v-else class="empty">Aucune notification dans le périmètre actuel.</p>
+      </section>
+    </div>
   </div>
 </template>
 
@@ -89,77 +104,68 @@ onMounted(loadData)
 <style scoped>
 .entity-subpage {
   min-height: 100vh;
-  padding: 1.2rem;
   background: #f3f6fb;
 }
 
-.hero-header {
-  margin-bottom: 1rem;
-  padding: 1rem;
-  border-radius: 16px;
-  border: 1px solid #7aa2de;
-  background: linear-gradient(118deg, #1642a8 0%, #1f57be 42%, #245fcb 68%, #b57e18 140%);
-  box-shadow: 0 14px 28px rgba(18, 55, 140, 0.24);
+.sa-content {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 1.25rem;
 }
 
-.hero-header h1 {
-  margin: 0.25rem 0 0;
-  color: #fff;
-}
-
-.hero-header p {
-  margin: 0.3rem 0 0;
-  color: #c8dcff;
-  font-size: 0.88rem;
-}
-
-.hero-gold-bar {
-  margin-top: 0.75rem;
-  height: 3px;
-  border-radius: 4px;
-  background: linear-gradient(90deg, rgba(224, 178, 52, 0) 0%, #e0be3e 25%, #f2d96a 55%, #c89f31 80%, rgba(200, 159, 49, 0) 100%);
-}
-
-.back-button {
+.hero-back-btn {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: fit-content;
-  border: 1px solid rgba(224, 190, 63, 0.55);
-  background: rgba(224, 178, 52, 0.12);
-  color: #f5e170;
-  border-radius: 6px;
-  padding: 0.14rem 0.36rem;
-  font-weight: 700;
-  font-size: 0.66rem;
-  line-height: 1;
+  gap: 4px;
+  color: #93c5fd;
+  background: transparent;
+  border: none;
   cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  margin-bottom: 16px;
+  transition: color 0.2s;
+  padding: 0;
+}
+
+.hero-back-btn:hover {
+  color: white;
 }
 
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 0.75rem;
-  margin-bottom: 0.9rem;
+  margin-bottom: 1rem;
 }
 
 .kpi-card {
-  position: relative;
-  padding: 0.8rem;
-  background: #fff;
-  border: 1px solid #c9daf4;
-  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: linear-gradient(180deg, #ffffff 0%, #f9fbff 100%);
+  border: 1px solid #c7d8f2;
+  border-radius: 14px;
+  padding: 0.6rem 0.75rem;
+  min-height: 56px;
+  box-shadow: 0 8px 20px rgba(27, 70, 145, 0.09);
 }
 
-.gold-line {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  border-radius: 12px 12px 0 0;
-  background: linear-gradient(90deg, #c89f31 0%, #e0be63 48%, #c89f31 100%);
+.kpi-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #e8f1ff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  flex-shrink: 0;
 }
+
+.kpi-copy { min-width: 0; }
+.kpi-label { margin: 0; color: #475467; font-size: 0.7rem; }
+.kpi-value { margin: 0.1rem 0 0; color: #0f172a; font-size: 1.1rem; font-weight: 800; line-height: 1; }
 
 .panel {
   background: #fff;

@@ -11,12 +11,6 @@ import { ref } from 'vue'
  * Stocke le token dans localStorage sous la clé 'api_token'.
  */
 
-interface InstitutionAccessContext {
-  institutionId: number
-  accessToken: string
-  expiresAt: string
-}
-
 const token = ref<string | null>(null)
 const user = ref<any>(null)
 let initialized = false
@@ -68,7 +62,7 @@ return firstMessage || 'Vous n\'êtes pas éligible à ce procédé ou vos ident
     return body?.error || body?.message || 'Échec de la connexion.'
   }
 
-  async function login(email: string, password: string, accessContext?: InstitutionAccessContext, options?: LoginOptions) {
+  async function login(email: string, password: string, options?: LoginOptions) {
     const payload: Record<string, any> = { email, password }
 
     let res: Response
@@ -158,3 +152,4 @@ return firstMessage || 'Vous n\'êtes pas éligible à ce procédé ou vos ident
 
   return { login, logout, fetchMe, getToken, isAuthenticated, isSuperAdmin, isEntityAdmin, user }
 }
+

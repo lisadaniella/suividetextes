@@ -1,73 +1,54 @@
 <template>
-  <div class="home-page min-h-screen relative overflow-hidden bg-[#f3f6fb]">
+  <div class="home-page min-h-screen bg-white">
     <!-- Header -->
     <Header />
 
-    <!-- Hero Section -->
-    <section class="hero-section px-4 py-5 md:px-8 md:py-6 relative overflow-hidden">
-      <div class="max-w-6xl mx-auto px-2 md:px-4">
-        <div class="grid items-center gap-6 lg:grid-cols-[1.35fr_0.85fr]">
-          <div>
-            <div class="inline-flex items-center rounded-full bg-[#2f73c5] px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-white">
-              Portail officiel du gouvernement
-            </div>
-
-            <h1 class="mt-3 max-w-3xl text-2xl md:text-4xl font-black leading-[0.98] text-[#23364a]">
-              Suivi Interministériel des
-              <span class="block text-[#2f73c5]">Lois, Arrêtés &amp; Ordonnances</span>
-            </h1>
-
-            <p class="mt-4 max-w-2xl text-sm md:text-base leading-7 text-[#536579]">
-              Bienvenue sur la plateforme sécurisée de gestion législative. Sélectionnez votre département ministériel pour consulter l'état d'avancement des textes en cours de validation.
-            </p>
-
-            <div class="mt-5 flex flex-wrap gap-3">
-              <button
-                type="button"
-                class="inline-flex items-center rounded-lg border border-[#1f4ea0] bg-[#1f4ea0] px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[#173f85]"
-                @click="goToSuperAdminLogin"
-              >
-                Connexion Super Admin
-              </button>
-            </div>
-          </div>
-
-          <div class="flex justify-center lg:justify-end">
-            <div class="w-full max-w-[220px] space-y-2">
-              <div class="hero-emblem-card bg-white p-1.5 shadow-[0_12px_30px_-20px_rgba(15,23,42,0.5)]">
-                <img src="/images/drapeau-seau.jpg" alt="République Gabonaise" class="h-auto w-full object-cover" />
-              </div>
-
-              <div class="grid grid-cols-2 gap-1.5">
-                <div class="bg-white/95 border border-slate-200 px-2.5 py-1.5 shadow-sm">
-                  <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-slate-500">Textes actifs</p>
-                  <p class="mt-0.5 text-lg font-black leading-none text-[#2f73c5]">{{ activeTextsCount }}</p>
-                </div>
-                <div class="bg-white/95 border border-slate-200 px-2.5 py-1.5 shadow-sm">
-                  <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-slate-500">Taux validation</p>
-                  <p class="mt-0.5 text-lg font-black leading-none text-[#23364a]">{{ validationRate }}%</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+    <!-- Héro bleu — style agent -->
+    <div class="relative shrink-0 overflow-hidden" style="min-height: 180px; padding-bottom: 52px;">
+      <!-- Image de fond -->
+      <div class="absolute inset-0"
+        style="background-image: url('/images/bureau.png'); background-size: cover; background-position: center top;"></div>
+      <!-- Dégradé bleu par-dessus -->
+      <div class="absolute inset-0"
+        style="background: linear-gradient(to right, rgba(11,37,98,0.94) 0%, rgba(26,79,175,0.88) 50%, rgba(43,131,212,0.82) 100%);"></div>
+      <!-- Lignes diagonales -->
+      <div class="absolute inset-0 opacity-[0.06]"
+        style="background-image: repeating-linear-gradient(135deg, white 0px, white 1px, transparent 1px, transparent 24px);"></div>
+      <!-- Contenu centré -->
+      <div class="relative z-10 text-center pt-10 pb-2 px-4">
+        <p class="text-blue-300 text-[11px] font-semibold uppercase tracking-widest mb-3">
+          Portail officiel du gouvernement · Plateforme sécurisée
+        </p>
+        <h1 class="text-white text-[1.75rem] font-black tracking-tight mb-2 drop-shadow-md">
+          Suivi gouvernemental des textes
+        </h1>
       </div>
-    </section>
-
-    <!-- Séparateur Hero / Recherche -->
-    <div class="px-4 md:px-8">
-      <div class="max-w-6xl mx-auto py-2 md:py-3">
-        <div class="relative flex items-center justify-center">
-          <div class="h-px w-full bg-gradient-to-r from-transparent via-blue-300 to-transparent"></div>
-          <span class="absolute bg-[#f3f6fb] px-3 text-[11px] font-bold uppercase tracking-[0.14em] text-blue-700">Section Institutions</span>
-        </div>
-      </div>
+      <!-- Vague blanche -->
+      <svg class="absolute bottom-0 left-0 w-full" viewBox="0 0 1440 60" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M0,60 C240,10 480,50 720,30 C960,10 1200,50 1440,20 L1440,60 Z" fill="white"/>
+      </svg>
     </div>
 
-    <!-- Barre de recherche Institutions -->
+    <!-- Texte de bienvenue + Recherche -->
     <section class="institution-search-section bg-gradient-to-r from-blue-50 to-indigo-50 py-8 px-4 md:px-8">
       <div class="max-w-4xl mx-auto text-center">
-        <h2 class="text-2xl font-bold text-gray-900 mb-4">Rechercher une Institution</h2>
+
+        <!-- Texte de bienvenue -->
+        <p class="text-xs md:text-sm text-[#4a6080] leading-6 max-w-2xl mx-auto">
+          Bienvenue sur la plateforme officielle de suivi, de coordination et de consultation des textes administratifs et normatifs du Gouvernement.
+        </p>
+        <p class="mt-1 mb-6 text-xs md:text-sm font-semibold text-[#1a3d8f]">
+          Selectionnez votre departement ministeriel pour consulter l'etat d'avancement des textes en cours de validation.
+        </p>
+
+        <!-- Séparateur -->
+        <div class="flex items-center gap-3 mb-5 max-w-xs mx-auto">
+          <div class="h-px flex-1 bg-blue-200"></div>
+          <span class="text-[11px] font-bold uppercase tracking-widest text-blue-400">Institutions</span>
+          <div class="h-px flex-1 bg-blue-200"></div>
+        </div>
+
+        <h2 class="text-base font-bold text-gray-900 mb-3">Rechercher une Institution</h2>
         <div class="relative max-w-md mx-auto">
           <label for="institution-search" class="sr-only">Nom ou sigle de l'institution</label>
           <input
@@ -85,7 +66,7 @@
     </section>
 
     <!-- SECTION 1: CARTES DES INSTITUTIONS -->
-    <section class="institutions-cards-section bg-white py-10 px-4 md:px-8">
+    <section class="institutions-cards-section bg-white py-8 px-4 md:px-8">
       <div class="max-w-7xl mx-auto">
         <p v-if="institutionsLoading" class="text-center text-sm text-gray-600 py-8">
           Chargement des institutions...
@@ -109,7 +90,7 @@
             v-for="institution in filteredInstitutionsList"
             :key="institution.id"
             class="institution-card group cursor-pointer"
-            @click="goToInstitution(institution)"
+            @click="goToLogin()"
           >
             <!-- Barre dorée en haut -->
             <div class="h-1 bg-yellow-500 rounded-t-lg"></div>
@@ -132,17 +113,17 @@
               <div class="text-center text-[11px] text-gray-600 mb-1.5 space-y-1">
                 <p class="flex items-center justify-center gap-1">
                   <span>@</span>
-                  <span>{{ Math.floor(Math.random() * 15) }} Textes Actifs</span>
+                  <span>{{ getActiveTextsForInstitution(institution) }} Textes Actifs</span>
                 </p>
                 <p class="flex items-center justify-center gap-1 text-gray-700">
                   <span>⏱</span>
-                  <span>Mise à jour: {{ Math.floor(Math.random() * 24) }}H</span>
+                  <span>Actualisé toutes les 30s</span>
                 </p>
               </div>
 
               <!-- Bouton -->
               <button class="w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-bold py-1 rounded text-[11px] transition-all flex items-center justify-center gap-2">
-                Accéder au Ministère
+                Se connecter
               </button>
             </div>
           </div>
@@ -154,8 +135,8 @@
     <section class="tracking-section bg-[#f8f9fa] border-t border-[#e1e8ed] py-8 md:py-10">
       <div class="max-w-7xl mx-auto px-4 md:px-8">
         <div class="flex flex-col items-center text-center mb-8">
-          <h3 class="text-lg md:text-xl font-bold text-[#2c3e50]">Suivi détaillé des textes législatifs</h3>
-          <p class="text-sm md:text-base text-[#7f8c8d] mt-2 leading-6 max-w-2xl">
+          <h3 class="text-sm md:text-base font-bold text-[#2c3e50]">Suivi détaillé des lois, decrets et ordonnances</h3>
+          <p class="text-xs md:text-sm text-[#7f8c8d] mt-2 leading-6 max-w-2xl">
             Consultez l'état d'avancement des lois, arrêtés et ordonnances en cours. Recherchez par titre ou référence pour accéder aux détails complets.
           </p>
           <div class="mt-5 w-full border-t border-[#d4dbe3]"></div>
@@ -191,8 +172,8 @@
           <div class="bg-gradient-to-r from-blue-600 to-yellow-500 px-6 py-6 shadow-lg">
             <div class="flex flex-col md:flex-row md:items-center md:justify-between">
               <div>
-                <h2 class="text-xl font-bold text-white drop-shadow-md mb-1">TABLEAU DE SUIVI DES TEXTES</h2>
-                <p class="text-blue-100 text-sm">Suivi temps réel interministériel</p>
+                <h2 class="text-sm font-bold text-white drop-shadow-md mb-1">TABLEAU DE SUIVI DES TEXTES</h2>
+                <p class="text-blue-100 text-xs">Suivi temps réel interministériel</p>
               </div>
               <div class="flex gap-2 mt-4 md:mt-0">
                 <button class="px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">
@@ -323,7 +304,7 @@ const institutionsLoading = ref(false)
 const institutionsError = ref('')
 const normalizedInstitutionQuery = computed(() => institutionSearchLevel2.value.trim().toLowerCase())
 
-// Données des textes législatifs (chargées depuis l'API)
+// Données des lois, decrets et ordonnances (chargées depuis l'API)
 const textsData = ref<any[]>([])
 const lastUpdated = ref('')
 let pollingTimer: ReturnType<typeof setInterval> | null = null
@@ -427,16 +408,6 @@ const filteredTexts = computed(() => {
   })
 })
 
-const activeTextsCount = computed(() =>
-  textsData.value.filter(text => text.statut !== 'VALIDÉ').length
-)
-
-const validationRate = computed(() => {
-  const total = textsData.value.length
-  if (!total) return 0
-  const validated = textsData.value.filter(text => text.statut === 'VALIDÉ').length
-  return Math.round((validated / total) * 100)
-})
 
 // Charger les institutions et les textes publics
 onMounted(async () => {
@@ -516,13 +487,32 @@ const getDelayLabelStyle = (label: string) => {
   return 'text-emerald-600 font-semibold'
 }
 
-// Navigation vers une institution
-const goToInstitution = (institution: any) => {
-  navigateTo(`/ministere/${institution.id}`)
+const activeTextsByInstitution = computed(() => {
+  const counts: Record<string, number> = {}
+  for (const text of textsData.value) {
+    if (text.statut !== 'VALIDÉ') {
+      const key = (text.institution || '').toLowerCase()
+      if (key) counts[key] = (counts[key] || 0) + 1
+    }
+  }
+  return counts
+})
+
+function getActiveTextsForInstitution(institution: any): number {
+  const nom = (institution.nom || '').toLowerCase()
+  const sigle = (institution.sigle || '').toLowerCase()
+  const counts = activeTextsByInstitution.value
+  for (const [key, count] of Object.entries(counts)) {
+    if (key === nom || key === sigle || nom.includes(key) || sigle.includes(key)) {
+      return count
+    }
+  }
+  return 0
 }
 
-const goToSuperAdminLogin = () => {
-  navigateTo('/login?mode=super-admin')
+// Navigation vers la connexion
+const goToLogin = () => {
+  navigateTo('/login')
 }
 </script>
 
@@ -562,3 +552,7 @@ const goToSuperAdminLogin = () => {
   }
 }
 </style>
+
+
+
+

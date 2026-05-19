@@ -269,6 +269,67 @@ class BaseApiController extends Controller
     }
 
     /**
+     * Notifie toutes les institutions participant au circuit lors d'une progression d'étape.
+     * L'institution de la prochaine étape reçoit un message "action requise".
+     * Les autres institutions du circuit reçoivent une notification "pour information".
+     *
+     * @param int    $circuitId      ID du circuit
+     * @param string $texteType      Type du texte ('loi', 'ordonnance', 'decret')
+     * @param int    $texteId        ID du texte
+     * @param string $textLabel      Titre ou objet du texte (pour le message)
+     * @param int    $completedCount Nombre d'étapes déjà validées après cette validation
+     * @param int    $totalSteps     Nombre total d'étapes du circuit
+     */
+    protected function notifyCircuitProgress(
+        int    $circuitId,
+        string $texteType,
+        int    $texteId,
+        string $textLabel,
+        int    $completedCount,
+        int    $totalSteps
+    ): void {
+        $steps = EtapeCircuit::query()
+            ->where('circuit_id', $circuitId)
+            ->orderBy('ordre')
+            ->get(['id', 'ordre', 'nom', 'institution_id']);
+
+        if ($steps->isEmpty()) {
+            return;
+        }
+
+        $isFinished        = $completedCount >= $totalSteps;
+        $nextStep          = $isFinished ? null : $steps->get($completedCount);
+        $nextInstitutionId = $nextStep?->institution_id ? (int) $nextStep->institution_id : null;
+
+        // Institution initiatrice (étape 1)
+        $firstInstitutionId = $steps->first()?->institution_id
+            ? (int) $steps->first()->institution_id
+            : null;
+
+        if ($isFinished) {
+            if ($firstInstitutionId) {
+                $this->notifyInstitutionUsers(
+                    $firstInstitutionId,
+                    'Votre texte a été adopté',
+                    "Félicitations ! Le {$texteType} « {$textLabel} » a franchi toutes les étapes du circuit de validation. Il est désormais adopté au Journal Officiel et versé aux archives.",
+                    $texteType,
+                    $texteId
+                );
+            }
+        } else {
+            if ($nextInstitutionId) {
+                $this->notifyInstitutionUsers(
+                    $nextInstitutionId,
+                    'Un texte attend votre validation',
+                    "Le {$texteType} « {$textLabel} » vient d'arriver à votre étape de validation ({$nextStep->nom}, étape {$completedCount} sur {$totalSteps}). Veuillez en prendre connaissance et donner votre avis.",
+                    $texteType,
+                    $texteId
+                );
+            }
+        }
+    }
+
+    /**
      * Crée une notification pour chaque utilisateur d'une institution.
      */
     protected function notifyInstitutionUsers(

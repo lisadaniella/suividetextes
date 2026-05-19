@@ -1,34 +1,97 @@
 <template>
   <div class="super-admin-page">
-    <div class="bg-orb bg-orb-left" aria-hidden="true"></div>
-    <div class="bg-orb bg-orb-right" aria-hidden="true"></div>
 
-    <header class="dashboard-header">
-      <div class="hero-top">
-        <div class="title-wrap">
-          <button type="button" class="back-button header-back" @click="goBack">Retour</button>
-          <h1>Super Admin Dashboard</h1>
-          <p>Vue centrale des accès, textes, notifications et flux système avec données réelles.</p>
-        </div>
+    <!-- Header blanc — style agent -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-50">
+      <div class="max-w-screen-xl mx-auto px-5 h-14 flex items-center gap-6">
 
-        <div class="header-actions">
-          <div class="hero-badge" aria-hidden="true">
-            <span class="badge-icon">🛡️</span>
-            <span class="badge-label">Administration centrale</span>
+        <!-- Logo -->
+        <button type="button" class="flex items-center gap-2 shrink-0" @click="navigateTo('/')">
+          <img src="/images/drapeau-seau.jpg" alt="" class="h-9 w-9 object-contain rounded-sm border border-gray-200" />
+          <div class="text-left leading-snug">
+            <p class="text-[13px] font-black text-[#1a3d8f]">Dikanda</p>
+            <p class="text-[10px] text-gray-400 font-normal">Super Administration</p>
           </div>
-          <button type="button" class="logout-button" @click="handleLogout">
-            Déconnexion
+        </button>
+
+        <!-- Navigation centre -->
+        <nav class="hidden lg:flex items-center gap-5 flex-1 justify-center">
+          <NuxtLink to="/super-admin"
+            class="text-[13px] font-bold text-[#1a3d8f] border-b-2 border-[#1a3d8f] pb-0.5">
+            Vue d'ensemble
+          </NuxtLink>
+          <NuxtLink to="/super-admin/users"
+            class="text-[13px] text-gray-600 hover:text-[#1a3d8f] font-medium transition-colors">
+            Utilisateurs
+          </NuxtLink>
+          <NuxtLink to="/super-admin/institutions"
+            class="text-[13px] text-gray-600 hover:text-[#1a3d8f] font-medium transition-colors">
+            Institutions
+          </NuxtLink>
+          <NuxtLink to="/super-admin/texts"
+            class="text-[13px] text-gray-600 hover:text-[#1a3d8f] font-medium transition-colors">
+            Textes
+          </NuxtLink>
+          <NuxtLink to="/super-admin/workflow"
+            class="text-[13px] text-gray-600 hover:text-[#1a3d8f] font-medium transition-colors">
+            Workflows
+          </NuxtLink>
+          <NuxtLink to="/super-admin/notifications"
+            class="text-[13px] text-gray-600 hover:text-[#1a3d8f] font-medium transition-colors">
+            Notifications
+          </NuxtLink>
+        </nav>
+
+        <!-- Droite : déconnexion -->
+        <div class="flex items-center gap-2 shrink-0 ml-auto lg:ml-0">
+          <button type="button"
+            class="flex items-center gap-1.5 border border-gray-300 rounded-full px-3.5 py-1.5 text-[12px] font-semibold text-gray-600 hover:border-red-400 hover:text-red-600 transition-all"
+            @click="handleLogout">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+            </svg>
+            <span class="hidden sm:inline">Déconnexion</span>
           </button>
         </div>
       </div>
-      <div class="hero-gold-bar" aria-hidden="true"></div>
     </header>
 
-    <AppAlert v-if="error" type="error" :message="error" />
+    <!-- Héro bleu — style agent -->
+    <div class="relative shrink-0 overflow-hidden" style="min-height: 180px; padding-bottom: 48px;">
+      <!-- Image de fond -->
+      <div class="absolute inset-0"
+        style="background-image: url('/images/bureau.png'); background-size: cover; background-position: center top;"></div>
+      <!-- Dégradé bleu par-dessus -->
+      <div class="absolute inset-0"
+        style="background: linear-gradient(to right, rgba(11,37,98,0.94) 0%, rgba(26,79,175,0.88) 50%, rgba(43,131,212,0.82) 100%);"></div>
+      <!-- Lignes diagonales -->
+      <div class="absolute inset-0 opacity-[0.06]"
+        style="background-image: repeating-linear-gradient(135deg, white 0px, white 1px, transparent 1px, transparent 24px);"></div>
+      <!-- Contenu centré -->
+      <div class="relative z-10 text-center pt-10 pb-2 px-4">
+        <p class="text-blue-300 text-[11px] font-semibold uppercase tracking-widest mb-3">
+          Administration centrale · Super Admin
+        </p>
+        <h1 class="text-white text-[1.75rem] font-black tracking-tight mb-2 drop-shadow-md">
+          {{ currentUserName }}
+        </h1>
+        <p class="text-blue-200 text-[13px] font-medium">
+          Vue centrale des accès, textes, notifications et flux système avec données réelles.
+        </p>
+      </div>
+      <!-- Vague blanche -->
+      <svg class="absolute bottom-0 left-0 w-full" viewBox="0 0 1440 60" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M0,60 C240,10 480,50 720,30 C960,10 1200,50 1440,20 L1440,60 Z" fill="white"/>
+      </svg>
+    </div>
+
+    <!-- Contenu principal -->
+    <div class="sa-content">
+      <AppAlert v-if="error" type="error" :message="error" />
 
     <section class="stats-grid">
       <article v-for="card in statCards" :key="card.label" class="stat-card">
-        <div class="gold-line" aria-hidden="true"></div>
         <div class="stat-icon" :class="card.tone">{{ card.icon }}</div>
         <div class="stat-copy">
           <p class="stat-label">{{ card.label }}</p>
@@ -131,6 +194,7 @@
     </section>
 
     <p v-if="loading" class="status">Chargement des données...</p>
+    </div><!-- fin sa-content -->
   </div>
 </template>
 
@@ -187,12 +251,12 @@ const syncLabel = computed(() => {
 })
 
 const statCards = computed(() => [
-  { label: 'Utilisateurs', value: usersCount.value, icon: '•', tone: 'tone-blue' },
-  { label: 'Textes', value: textsCount.value, icon: '[]', tone: 'tone-slate' },
-  { label: 'Activités', value: activityCount.value, icon: '~', tone: 'tone-indigo' },
-  { label: 'Notifications', value: notificationsCount.value, icon: '!', tone: 'tone-amber' },
-  { label: 'Institutions', value: institutionsCount.value, icon: '•', tone: 'tone-blue' },
-  { label: 'Sécurité', value: securityStatus.value, icon: 'O', tone: 'tone-green' },
+  { label: 'Utilisateurs', value: usersCount.value, icon: '👥', tone: 'tone-blue' },
+  { label: 'Textes', value: textsCount.value, icon: '📄', tone: 'tone-slate' },
+  { label: 'Activités', value: activityCount.value, icon: '⚡', tone: 'tone-indigo' },
+  { label: 'Notifications', value: notificationsCount.value, icon: '🔔', tone: 'tone-amber' },
+  { label: 'Institutions', value: institutionsCount.value, icon: '🏛', tone: 'tone-blue' },
+  { label: 'Sécurité', value: securityStatus.value, icon: '🔒', tone: 'tone-green' },
 ])
 
 const overviewItems = computed(() => [
@@ -262,159 +326,15 @@ onMounted(loadStats)
 
 <style scoped>
 .super-admin-page {
-  position: relative;
   min-height: 100vh;
-  padding: 1.25rem;
-  background:
-    radial-gradient(circle at 10% -8%, #dce8ff 0%, #eef4ff 35%, #f3f6fb 72%),
-    radial-gradient(circle at 90% 6%, rgba(242, 207, 122, 0.22) 0%, transparent 28%),
-    #f3f4f6;
+  background: #f3f6fb;
   color: #101828;
-  overflow: hidden;
 }
 
-.bg-orb {
-  position: absolute;
-  border-radius: 999px;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.bg-orb-left {
-  width: 280px;
-  height: 280px;
-  top: 190px;
-  left: -140px;
-  background: radial-gradient(circle, rgba(31, 87, 190, 0.16), rgba(31, 87, 190, 0));
-}
-
-.bg-orb-right {
-  width: 320px;
-  height: 320px;
-  top: 120px;
-  right: -170px;
-  background: radial-gradient(circle, rgba(224, 178, 77, 0.2), rgba(224, 178, 77, 0));
-}
-
-.dashboard-header {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  margin-bottom: 1rem;
-  padding: 0.95rem 1rem 0.85rem;
-  border-radius: 18px;
-  border: 1px solid #7aa2de;
-  background: linear-gradient(118deg, #1642a8 0%, #1f57be 42%, #245fcb 68%, #b57e18 140%);
-  box-shadow: 0 18px 36px rgba(18, 55, 140, 0.28);
-  overflow: hidden;
-}
-
-.hero-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.9rem;
-}
-
-.hero-gold-bar {
-  margin-top: 0.85rem;
-  height: 3px;
-  border-radius: 4px;
-  background: linear-gradient(90deg, rgba(224, 178, 52, 0) 0%, #e0be3e 25%, #f2d96a 55%, #c89f31 80%, rgba(200, 159, 49, 0) 100%);
-}
-
-.hero-badge {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.4rem;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 14px;
-  padding: 0.6rem 0.9rem;
-  flex-shrink: 0;
-  backdrop-filter: blur(6px);
-}
-
-.badge-icon {
-  font-size: 1.5rem;
-  line-height: 1;
-}
-
-.badge-label {
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 0.68rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  white-space: nowrap;
-}
-
-.title-wrap h1 {
-  margin: 0;
-  font-size: clamp(1.55rem, 2.6vw, 2rem);
-  font-weight: 800;
-  color: #ffffff;
-}
-
-.header-back {
-  margin-bottom: 0.35rem;
-}
-
-.title-wrap p {
-  margin: 0.35rem 0 0;
-  color: #dbe8ff;
-  font-size: 0.9rem;
-}
-
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex-shrink: 0;
-}
-
-.back-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: fit-content;
-  gap: 0;
-  border: 1px solid rgba(224, 190, 63, 0.55);
-  background: rgba(224, 178, 52, 0.12);
-  color: #f5e170;
-  border-radius: 6px;
-  padding: 0.14rem 0.36rem;
-  font-weight: 700;
-  font-size: 0.66rem;
-  line-height: 1;
-  cursor: pointer;
-  letter-spacing: 0.02em;
-  transition: background 0.15s;
-}
-
-.back-button:hover {
-  background: rgba(224, 178, 52, 0.22);
-  border-color: rgba(242, 210, 90, 0.7);
-}
-
-.logout-button {
-  border: none;
-  border-radius: 10px;
-  padding: 0.6rem 0.95rem;
-  background: rgba(15, 35, 65, 0.88);
-  color: #fff;
-  font-weight: 700;
-  font-size: 0.9rem;
-  cursor: pointer;
-  box-shadow: 0 10px 24px rgba(15, 35, 65, 0.28);
-  border: 1px solid rgba(209, 224, 255, 0.32);
-}
-
-.logout-button:hover {
-  background: rgba(18, 43, 82, 0.94);
+.sa-content {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 1.25rem;
 }
 
 .stats-grid {
@@ -433,8 +353,8 @@ onMounted(loadStats)
   background: linear-gradient(180deg, #ffffff 0%, #f9fbff 100%);
   border: 1px solid #c7d8f2;
   border-radius: 14px;
-  padding: 0.85rem 0.82rem 0.78rem;
-  min-height: 78px;
+  padding: 0.6rem 0.7rem 0.55rem;
+  min-height: 56px;
   box-shadow: 0 8px 20px rgba(27, 70, 145, 0.09);
 }
 
@@ -449,13 +369,12 @@ onMounted(loadStats)
 }
 
 .stat-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-weight: 800;
   font-size: 1rem;
   flex-shrink: 0;
 }
@@ -492,13 +411,13 @@ onMounted(loadStats)
 .stat-label {
   margin: 0;
   color: #475467;
-  font-size: 0.84rem;
+  font-size: 0.7rem;
 }
 
 .stat-value {
   margin: 0.1rem 0 0;
   color: #0f172a;
-  font-size: 1.5rem;
+  font-size: 1.1rem;
   font-weight: 800;
   line-height: 1;
 }
@@ -534,14 +453,14 @@ onMounted(loadStats)
 
 .panel-header h2 {
   margin: 0;
-  font-size: 1rem;
+  font-size: 0.82rem;
   color: #0f172a;
 }
 
 .panel-header p {
   margin: 0.25rem 0 0;
   color: #667085;
-  font-size: 0.84rem;
+  font-size: 0.7rem;
 }
 
 .sync-badge {
@@ -582,7 +501,7 @@ onMounted(loadStats)
 .mini-metric strong {
   display: block;
   color: #0f172a;
-  font-size: 1.25rem;
+  font-size: 0.92rem;
   font-weight: 800;
   margin-top: 0.2rem;
 }
@@ -597,7 +516,7 @@ onMounted(loadStats)
 .identity-name {
   margin: 0;
   color: #0f172a;
-  font-size: 1.02rem;
+  font-size: 0.84rem;
   font-weight: 800;
 }
 
@@ -648,14 +567,14 @@ onMounted(loadStats)
 .scope-link strong {
   display: block;
   color: #0f172a;
-  font-size: 0.88rem;
+  font-size: 0.76rem;
 }
 
 .scope-link small {
   display: block;
   margin-top: 0.1rem;
   color: #667085;
-  font-size: 0.8rem;
+  font-size: 0.7rem;
 }
 
 .scope-link em {
@@ -737,11 +656,12 @@ onMounted(loadStats)
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 12px;
+  border-radius: 10px;
   border: 1px solid #7bb68a;
-  padding: 0.8rem 1.2rem;
+  padding: 0.5rem 0.85rem;
   text-decoration: none;
-  font-weight: 800;
+  font-weight: 700;
+  font-size: 0.78rem;
   color: #065f46;
   background: linear-gradient(135deg, #dcfce7 0%, #e0f2fe 100%);
   box-shadow: 0 10px 24px rgba(8, 88, 65, 0.14);
@@ -783,16 +703,10 @@ onMounted(loadStats)
 }
 
 @media (max-width: 640px) {
-  .super-admin-page {
-    padding: 1rem;
+  .sa-content {
+    padding: 0.75rem;
   }
 
-  .dashboard-header {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .logout-button,
   .stats-grid,
   .overview-grid,
   .mini-metrics {

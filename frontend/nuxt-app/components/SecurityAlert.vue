@@ -8,9 +8,8 @@
       </div>
       <div class="alert-content">
         <h3>Accès Sécurisé Obligatoire</h3>
-        <p>L'accès à chaque espace ministériel nécessite une authentification par matricule officiel. Rassurer-vous d'avoir vos identifiants à portée de main.</p>
+        <p>L'accès aux espaces sécurisés nécessite une authentification utilisateur. Assurez-vous d'avoir vos identifiants à portée de main.</p>
       </div>
-      <NuxtLink to="/auth-guide" class="btn-guide">Guide d'Authentification</NuxtLink>
     </div>
   </section>
 </template>
@@ -69,24 +68,6 @@
   line-height: 1.5;
 }
 
-.btn-guide {
-  flex-shrink: 0;
-  padding: 0.75rem 1.5rem;
-  background: white;
-  border: 2px solid #3498db;
-  color: #3498db;
-  text-decoration: none;
-  border-radius: 6px;
-  font-weight: 600;
-  transition: all 0.3s;
-  cursor: pointer;
-}
-
-.btn-guide:hover {
-  background: #3498db;
-  color: white;
-}
-
 @media (max-width: 768px) {
   .alert-container {
     flex-direction: column;
@@ -96,9 +77,7 @@
   .alert-icon {
     margin-bottom: 1rem;
   }
-
-  .btn-guide {
-    width: 100%;
-  }
 }
 </style>
+
+

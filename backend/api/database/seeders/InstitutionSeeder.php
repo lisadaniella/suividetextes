@@ -14,15 +14,15 @@ class InstitutionSeeder extends Seeder
     {
         $institutions = [
             // Institutions principales
-            ['nom' => 'Présidence de la République', 'sigle' => 'PR', 'matricule' => 'PR-001'],
-            ['nom' => 'Assemblée Nationale', 'sigle' => 'AN', 'matricule' => 'AN-001'],
-            ['nom' => 'Ministère de l\'Intérieur et de la Sécurité', 'sigle' => 'MIS', 'matricule' => 'MIS-001'],
-            ['nom' => 'Ministère de la Justice', 'sigle' => 'MJ', 'matricule' => 'MJ-001'],
-            ['nom' => 'Ministère de l\'Économie et des Finances', 'sigle' => 'MEF', 'matricule' => 'MEF-001'],
-            ['nom' => 'Ministère des Affaires étrangères', 'sigle' => 'MAE', 'matricule' => 'MAE-001'],
+            ['nom' => 'Présidence de la République', 'sigle' => 'PR'],
+            ['nom' => 'Assemblée Nationale', 'sigle' => 'AN'],
+            ['nom' => 'Ministère de l\'Intérieur et de la Sécurité', 'sigle' => 'MIS'],
+            ['nom' => 'Ministère de la Justice', 'sigle' => 'MJ'],
+            ['nom' => 'Ministère de l\'Économie et des Finances', 'sigle' => 'MEF'],
+            ['nom' => 'Ministère des Affaires étrangères', 'sigle' => 'MAE'],
             // Institutions constitutionnelles supplémentaires
-            ['nom' => 'Sénat', 'sigle' => 'SEN', 'matricule' => 'SEN-001'],
-            ['nom' => 'Cour Constitutionnelle', 'sigle' => 'CC', 'matricule' => 'CC-001'],
+            ['nom' => 'Sénat', 'sigle' => 'SEN'],
+            ['nom' => 'Cour Constitutionnelle', 'sigle' => 'CC'],
         ];
 
         foreach ($institutions as $institution) {
@@ -33,3 +33,4 @@ class InstitutionSeeder extends Seeder
         }
     }
 }
+

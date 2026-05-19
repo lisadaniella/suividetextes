@@ -7,7 +7,7 @@
             <rect x="2" y="2" width="20" height="20" rx="3"/>
             <path d="M7 7h10M7 12h10M7 17h5" stroke="white" stroke-width="1.5" fill="none"/>
           </svg>
-          <span>INTERMIN TRACKER</span>
+          <span>DIKANDA</span>
         </div>
         <p>Système centralisé de gestion et de suivi du processus législatif interministériel de la République Gabonaise.</p>
       </div>
@@ -15,10 +15,9 @@
       <div class="footer-section">
         <h4>PLATEFORME</h4>
         <ul>
-          <li><NuxtLink to="#about">À propos du Tracker</NuxtLink></li>
-          <li><NuxtLink to="#guide">Guide d'Utilisation</NuxtLink></li>
-          <li><NuxtLink to="#stats">Statistiques Nationales</NuxtLink></li>
-          <li><NuxtLink to="#news">Actualités Législatives</NuxtLink></li>
+          <li><NuxtLink to="#about">À propos de la plateforme</NuxtLink></li>
+          <li><NuxtLink to="#stats">Statistiques nationales</NuxtLink></li>
+          <li><NuxtLink to="#news">Actualités législatives</NuxtLink></li>
         </ul>
       </div>
 
@@ -45,7 +44,7 @@
 
     <div class="footer-bottom">
       <div class="footer-copyright">
-        <p>© 2024 SERVICES DU PREMIER MINISTRE. TOUS DROITS RÉSERVÉS.</p>
+        <p>© 2026 DIKANDA — République Gabonaise. Tous droits réservés.</p>
       </div>
       <div class="footer-links">
         <a href="https://gabon.ga" target="_blank" rel="noopener noreferrer">

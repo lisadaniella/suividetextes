@@ -1,33 +1,95 @@
 <template>
   <div class="entity-dashboard-page">
-    <div class="bg-orb bg-orb-left" aria-hidden="true"></div>
-    <div class="bg-orb bg-orb-right" aria-hidden="true"></div>
 
-    <header class="dashboard-header">
-      <div class="hero-top">
-        <div class="title-wrap">
-          <p class="eyebrow">Espace administration d'entité</p>
-          <h1>{{ institutionName }}</h1>
-          <p>{{ institutionSubtitle }}</p>
-        </div>
+    <!-- Header blanc — style agent -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-50">
+      <div class="max-w-screen-xl mx-auto px-5 h-14 flex items-center gap-6">
 
-        <div class="header-actions">
-          <button type="button" class="refresh-button" :disabled="loading" @click="refreshDashboard">
-            {{ loading ? 'Actualisation...' : 'Actualiser' }}
+        <!-- Logo -->
+        <button type="button" class="flex items-center gap-2 shrink-0" @click="navigateTo('/')">
+          <img src="/images/drapeau-seau.jpg" alt="" class="h-9 w-9 object-contain rounded-sm border border-gray-200" />
+          <div class="text-left leading-snug">
+            <p class="text-[13px] font-black text-[#1a3d8f]">Dikanda</p>
+            <p class="text-[10px] text-gray-400 font-normal truncate max-w-[140px]">{{ institutionName }}</p>
+          </div>
+        </button>
+
+        <!-- Navigation centre -->
+        <nav class="hidden lg:flex items-center gap-5 flex-1 justify-center">
+          <NuxtLink to="/ministere"
+            class="text-[13px] font-bold text-[#1a3d8f] border-b-2 border-[#1a3d8f] pb-0.5">
+            Vue d'ensemble
+          </NuxtLink>
+          <NuxtLink to="/ministere/users"
+            class="text-[13px] text-gray-600 hover:text-[#1a3d8f] font-medium transition-colors">
+            Utilisateurs
+          </NuxtLink>
+          <NuxtLink to="/agent"
+            class="text-[13px] text-gray-600 hover:text-[#1a3d8f] font-medium transition-colors">
+            Tableau agent
+          </NuxtLink>
+        </nav>
+
+        <!-- Droite : actualiser + déconnexion -->
+        <div class="flex items-center gap-2 shrink-0 ml-auto lg:ml-0">
+          <button type="button"
+            class="flex items-center gap-1.5 border border-gray-300 rounded-full px-3 py-1.5 text-[12px] font-semibold text-gray-600 hover:border-[#1a3d8f] hover:text-[#1a3d8f] transition-all disabled:opacity-50"
+            :disabled="loading"
+            @click="refreshDashboard">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+            <span class="hidden sm:inline">{{ loading ? '...' : 'Actualiser' }}</span>
           </button>
-          <button type="button" class="logout-button" @click="handleLogout">
-            Déconnexion
+          <button type="button"
+            class="flex items-center gap-1.5 border border-gray-300 rounded-full px-3.5 py-1.5 text-[12px] font-semibold text-gray-600 hover:border-red-400 hover:text-red-600 transition-all"
+            @click="handleLogout">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+            </svg>
+            <span class="hidden sm:inline">Déconnexion</span>
           </button>
         </div>
       </div>
-      <div class="hero-gold-bar" aria-hidden="true"></div>
     </header>
 
-    <AppAlert v-if="error" type="error" :message="error" />
+    <!-- Héro bleu — style agent -->
+    <div class="relative shrink-0 overflow-hidden" style="min-height: 180px; padding-bottom: 48px;">
+      <!-- Image de fond -->
+      <div class="absolute inset-0"
+        style="background-image: url('/images/bureau.png'); background-size: cover; background-position: center top;"></div>
+      <!-- Dégradé bleu par-dessus -->
+      <div class="absolute inset-0"
+        style="background: linear-gradient(to right, rgba(11,37,98,0.94) 0%, rgba(26,79,175,0.88) 50%, rgba(43,131,212,0.82) 100%);"></div>
+      <!-- Lignes diagonales -->
+      <div class="absolute inset-0 opacity-[0.06]"
+        style="background-image: repeating-linear-gradient(135deg, white 0px, white 1px, transparent 1px, transparent 24px);"></div>
+      <!-- Contenu centré -->
+      <div class="relative z-10 text-center pt-10 pb-2 px-4">
+        <p class="text-blue-300 text-[11px] font-semibold uppercase tracking-widest mb-3">
+          {{ institutionName }} · {{ currentUserRole }}
+        </p>
+        <h1 class="text-white text-[1.75rem] font-black tracking-tight mb-2 drop-shadow-md">
+          {{ currentUserName }}
+        </h1>
+        <p class="text-blue-200 text-[13px] font-medium">
+          {{ institutionSubtitle }}
+        </p>
+      </div>
+      <!-- Vague blanche -->
+      <svg class="absolute bottom-0 left-0 w-full" viewBox="0 0 1440 60" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M0,60 C240,10 480,50 720,30 C960,10 1200,50 1440,20 L1440,60 Z" fill="white"/>
+      </svg>
+    </div>
+
+    <!-- Contenu principal -->
+    <div class="entity-content">
+      <AppAlert v-if="error" type="error" :message="error" />
 
     <section class="stats-grid">
       <article v-for="card in statCards" :key="card.label" class="stat-card">
-        <div class="gold-line" aria-hidden="true"></div>
         <div class="stat-icon" :class="card.tone">{{ card.icon }}</div>
         <div class="stat-copy">
           <p class="stat-label">{{ card.label }}</p>
@@ -142,7 +204,14 @@
       </article>
     </section>
 
+    <section class="bottom-cta" aria-label="Accès rapide dashboard agent">
+      <NuxtLink to="/agent" class="bottom-agent-button">
+        Aller au dashboard agent
+      </NuxtLink>
+    </section>
+
     <p v-if="loading" class="status">Chargement des données...</p>
+    </div><!-- fin entity-content -->
   </div>
 </template>
 
@@ -224,10 +293,10 @@ const syncLabel = computed(() => {
 })
 
 const statCards = computed(() => [
-  { label: 'Agents rattachés', value: institutionUsersCount.value, icon: '•', tone: 'tone-blue' },
-  { label: 'Textes suivis', value: textsCount.value, icon: '[]', tone: 'tone-slate' },
-  { label: 'Textes actifs', value: openTextsCount.value, icon: '~', tone: 'tone-indigo' },
-  { label: 'Alertes', value: notificationsCount.value, icon: '!', tone: 'tone-amber' },
+  { label: 'Agents rattachés', value: institutionUsersCount.value, icon: '👥', tone: 'tone-blue' },
+  { label: 'Textes suivis', value: textsCount.value, icon: '📄', tone: 'tone-slate' },
+  { label: 'Textes actifs', value: openTextsCount.value, icon: '⚡', tone: 'tone-indigo' },
+  { label: 'Alertes', value: notificationsCount.value, icon: '🔔', tone: 'tone-amber' },
 ])
 
 const overviewItems = computed(() => [
@@ -349,143 +418,15 @@ onMounted(loadDashboard)
 
 <style scoped>
 .entity-dashboard-page {
-  position: relative;
   min-height: 100vh;
-  padding: 1.25rem;
-  background:
-    radial-gradient(circle at 10% -8%, #dce8ff 0%, #eef4ff 35%, #f3f6fb 72%),
-    radial-gradient(circle at 90% 6%, rgba(242, 207, 122, 0.22) 0%, transparent 28%),
-    #f3f4f6;
+  background: #f3f6fb;
   color: #101828;
-  overflow: hidden;
 }
 
-.bg-orb {
-  position: absolute;
-  border-radius: 999px;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.bg-orb-left {
-  width: 280px;
-  height: 280px;
-  top: 190px;
-  left: -140px;
-  background: radial-gradient(circle, rgba(31, 87, 190, 0.16), rgba(31, 87, 190, 0));
-}
-
-.bg-orb-right {
-  width: 320px;
-  height: 320px;
-  top: 120px;
-  right: -170px;
-  background: radial-gradient(circle, rgba(224, 178, 77, 0.2), rgba(224, 178, 77, 0));
-}
-
-.dashboard-header {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  margin-bottom: 1rem;
-  padding: 0.95rem 1rem 0.85rem;
-  border-radius: 18px;
-  border: 1px solid #7aa2de;
-  background: linear-gradient(118deg, #1642a8 0%, #1f57be 42%, #245fcb 68%, #b57e18 140%);
-  box-shadow: 0 18px 36px rgba(18, 55, 140, 0.28);
-  overflow: hidden;
-}
-
-.hero-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.9rem;
-}
-
-.hero-gold-bar {
-  margin-top: 0.85rem;
-  height: 3px;
-  border-radius: 4px;
-  background: linear-gradient(90deg, rgba(224, 178, 52, 0) 0%, #e0be3e 25%, #f2d96a 55%, #c89f31 80%, rgba(200, 159, 49, 0) 100%);
-}
-
-.eyebrow {
-  margin: 0 0 0.3rem;
-  color: #dbe8ff;
-  font-size: 0.76rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.title-wrap h1 {
-  margin: 0;
-  font-size: clamp(1.55rem, 2.6vw, 2rem);
-  font-weight: 800;
-  color: #ffffff;
-}
-
-.title-wrap p {
-  margin: 0.35rem 0 0;
-  color: #dbe8ff;
-  font-size: 0.9rem;
-}
-
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-shrink: 0;
-}
-
-.refresh-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: fit-content;
-  border: 1px solid rgba(202, 222, 255, 0.65);
-  background: rgba(15, 35, 65, 0.25);
-  color: #f0f6ff;
-  border-radius: 7px;
-  padding: 0.2rem 0.46rem;
-  font-weight: 700;
-  font-size: 0.7rem;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.refresh-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.refresh-button:hover:not(:disabled) {
-  background: rgba(15, 35, 65, 0.36);
-}
-
-.logout-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: fit-content;
-  border: none;
-  border-radius: 7px;
-  padding: 0.2rem 0.46rem;
-  background: rgba(15, 35, 65, 0.88);
-  color: #fff;
-  font-weight: 700;
-  font-size: 0.7rem;
-  line-height: 1;
-  cursor: pointer;
-  box-shadow: 0 6px 14px rgba(15, 35, 65, 0.22);
-  border: 1px solid rgba(209, 224, 255, 0.32);
-}
-
-.logout-button:hover {
-  background: rgba(18, 43, 82, 0.94);
+.entity-content {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 1.25rem;
 }
 
 .stats-grid {
@@ -504,8 +445,8 @@ onMounted(loadDashboard)
   background: linear-gradient(180deg, #ffffff 0%, #f9fbff 100%);
   border: 1px solid #c7d8f2;
   border-radius: 14px;
-  padding: 0.85rem 0.82rem 0.78rem;
-  min-height: 78px;
+  padding: 0.6rem 0.7rem 0.55rem;
+  min-height: 56px;
   box-shadow: 0 8px 20px rgba(27, 70, 145, 0.09);
 }
 
@@ -520,13 +461,12 @@ onMounted(loadDashboard)
 }
 
 .stat-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-weight: 800;
   font-size: 1rem;
   flex-shrink: 0;
 }
@@ -558,13 +498,13 @@ onMounted(loadDashboard)
 .stat-label {
   margin: 0;
   color: #475467;
-  font-size: 0.84rem;
+  font-size: 0.7rem;
 }
 
 .stat-value {
   margin: 0.1rem 0 0;
   color: #0f172a;
-  font-size: 1.5rem;
+  font-size: 1.1rem;
   font-weight: 800;
   line-height: 1;
 }
@@ -600,14 +540,14 @@ onMounted(loadDashboard)
 
 .panel-header h2 {
   margin: 0;
-  font-size: 1rem;
+  font-size: 0.82rem;
   color: #0f172a;
 }
 
 .panel-header p {
   margin: 0.25rem 0 0;
   color: #667085;
-  font-size: 0.84rem;
+  font-size: 0.7rem;
 }
 
 .sync-badge {
@@ -650,7 +590,7 @@ onMounted(loadDashboard)
 .scope-card em {
   display: block;
   color: #0f172a;
-  font-size: 1.25rem;
+  font-size: 0.92rem;
   font-weight: 800;
   margin-top: 0.2rem;
   font-style: normal;
@@ -688,7 +628,7 @@ onMounted(loadDashboard)
   display: block;
   margin-top: 0.2rem;
   color: #0f172a;
-  font-size: 1.12rem;
+  font-size: 0.9rem;
   font-weight: 800;
 }
 
@@ -729,7 +669,7 @@ onMounted(loadDashboard)
 .identity-name {
   margin: 0;
   color: #0f172a;
-  font-size: 1.02rem;
+  font-size: 0.84rem;
   font-weight: 800;
 }
 
@@ -805,7 +745,7 @@ onMounted(loadDashboard)
 .scope-card strong {
   display: block;
   color: #0f172a;
-  font-size: 0.88rem;
+  font-size: 0.76rem;
 }
 
 .mini-metrics {
@@ -822,6 +762,36 @@ onMounted(loadDashboard)
 
 .status.error {
   color: #b42318;
+}
+
+.bottom-cta {
+  position: relative;
+  z-index: 1;
+  margin-top: 1rem;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.bottom-agent-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 1px solid #7bb68a;
+  padding: 0.5rem 0.85rem;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 0.78rem;
+  color: #065f46;
+  background: linear-gradient(135deg, #dcfce7 0%, #e0f2fe 100%);
+  box-shadow: 0 10px 24px rgba(8, 88, 65, 0.14);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.bottom-agent-button:hover {
+  border-color: #38b173;
+  transform: translateY(-1px);
+  box-shadow: 0 14px 30px rgba(8, 88, 65, 0.18);
 }
 
 @media (max-width: 1280px) {
@@ -849,12 +819,10 @@ onMounted(loadDashboard)
 }
 
 @media (max-width: 640px) {
-  .entity-dashboard-page {
-    padding: 1rem;
+  .entity-content {
+    padding: 0.75rem;
   }
 
-  .dashboard-header,
-  .header-actions,
   .panel-header,
   .scope-card {
     flex-direction: column;
@@ -867,7 +835,7 @@ onMounted(loadDashboard)
     grid-template-columns: 1fr;
   }
 
-  .logout-button {
+  .bottom-agent-button {
     width: 100%;
   }
 }

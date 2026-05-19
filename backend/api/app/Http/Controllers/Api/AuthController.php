@@ -54,7 +54,7 @@ class AuthController extends BaseApiController
             'last_login_ip' => $request->ip(),
         ])->save();
 
-        $token = $user->createToken('api-token', ['*'], now()->addDays(365))->plainTextToken;
+        $token = $user->createToken('api-token', ['*'], now()->addDays(30))->plainTextToken;
 
         return $this->successResponse([
             'user' => $this->authUserPayload($user),

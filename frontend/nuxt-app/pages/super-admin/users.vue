@@ -1,53 +1,54 @@
 <template>
   <div class="admin-section-page">
-    <div class="bg-orb bg-orb-left"></div>
-    <div class="bg-orb bg-orb-right"></div>
 
-    <header class="hero-header">
-      <div class="hero-inner">
-        <div class="hero-text">
-          <button type="button" class="back-button" @click="goBack">Retour</button>
-          <h1>Gestion des utilisateurs</h1>
-          <p>Créez et distinguez les administrateurs d'entité des supra admins centraux depuis une seule console.</p>
-        </div>
-        <div class="hero-badge" aria-hidden="true">
-          <span class="badge-icon">👤</span>
-          <span class="badge-label">Gestion des utilisateurs</span>
+    <div class="relative overflow-hidden" style="min-height: 180px; padding-bottom: 52px;">
+      <div class="absolute inset-0" style="background-image: url('/images/bureau.png'); background-size: cover; background-position: center top;"></div>
+      <div class="absolute inset-0" style="background: linear-gradient(to right, rgba(11,37,98,0.94) 0%, rgba(26,79,175,0.88) 50%, rgba(43,131,212,0.82) 100%);"></div>
+      <div class="absolute inset-0" style="opacity: 0.06; background-image: repeating-linear-gradient(135deg, white 0px, white 1px, transparent 1px, transparent 24px);"></div>
+      <div class="relative z-10 px-6 pt-4 pb-2">
+        <button type="button" @click="goBack" class="hero-back-btn">Retour</button>
+        <div style="text-align: center; padding-bottom: 8px;">
+          <p style="color: #93c5fd; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; margin: 0 0 12px;">Administration centrale · Super Admin</p>
+          <h1 style="color: white; font-size: 1.75rem; font-weight: 900; letter-spacing: -0.02em; margin: 0 0 8px; text-shadow: 0 2px 8px rgba(0,0,0,0.3);">Gestion des utilisateurs</h1>
+          <p style="color: #bfdbfe; font-size: 13px; font-weight: 500; margin: 0;">Créez et distinguez les administrateurs d'entité des supra admins centraux depuis une seule console.</p>
         </div>
       </div>
-      <div class="hero-gold-bar" aria-hidden="true"></div>
-    </header>
+      <svg class="absolute bottom-0 left-0 w-full" viewBox="0 0 1440 60" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M0,60 C240,10 480,50 720,30 C960,10 1200,50 1440,20 L1440,60 Z" fill="white"/>
+      </svg>
+    </div>
 
-    <section class="kpi-grid">
-      <article class="kpi-card">
-        <div class="gold-line"></div>
-        <div class="kpi-content">
-          <span class="kpi-label">Admins d'entité</span>
-          <strong class="kpi-value">{{ entityAdminUsers.length }}</strong>
-        </div>
-      </article>
-      <article class="kpi-card">
-        <div class="gold-line"></div>
-        <div class="kpi-content">
-          <span class="kpi-label">Agents simples</span>
-          <strong class="kpi-value">{{ regularAgentUsers.length }}</strong>
-        </div>
-      </article>
-      <article class="kpi-card">
-        <div class="gold-line"></div>
-        <div class="kpi-content">
-          <span class="kpi-label">Institutions couvertes</span>
-          <strong class="kpi-value">{{ coveredInstitutionsCount }}</strong>
-        </div>
-      </article>
-      <article class="kpi-card">
-        <div class="gold-line"></div>
-        <div class="kpi-content">
-          <span class="kpi-label">Supra admins</span>
-          <strong class="kpi-value">{{ superAdminUsers.length }}</strong>
-        </div>
-      </article>
-    </section>
+    <div class="sa-content">
+      <section class="kpi-grid">
+        <article class="kpi-card">
+          <div class="kpi-icon">🏛</div>
+          <div class="kpi-copy">
+            <p class="kpi-label">Admins d'entité</p>
+            <p class="kpi-value">{{ entityAdminUsers.length }}</p>
+          </div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-icon">👤</div>
+          <div class="kpi-copy">
+            <p class="kpi-label">Agents simples</p>
+            <p class="kpi-value">{{ regularAgentUsers.length }}</p>
+          </div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-icon">🏢</div>
+          <div class="kpi-copy">
+            <p class="kpi-label">Institutions couvertes</p>
+            <p class="kpi-value">{{ coveredInstitutionsCount }}</p>
+          </div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-icon">⚡</div>
+          <div class="kpi-copy">
+            <p class="kpi-label">Supra admins</p>
+            <p class="kpi-value">{{ superAdminUsers.length }}</p>
+          </div>
+        </article>
+      </section>
 
     <AppAlert v-if="feedback" type="success" :message="feedback" />
     <AppAlert v-if="error" type="error" :message="error" />
@@ -66,7 +67,7 @@
 
         <p class="field-helper">
           {{ isSuperAdminForm
-            ? 'Le compte supra admin accede directement a la console centrale sans validation par matricule.'
+            ? 'Le compte supra admin accede directement a la console centrale.'
             : 'Le compte administrateur d entite reste rattache a un ministere et gere uniquement les utilisateurs de cette entite.' }}
         </p>
 
@@ -152,20 +153,11 @@
             :class="{ 'is-selected': selectedInstitutionId === inst.id }"
             @click="selectInstitution(inst.id)"
           >
-            <span class="card-accent" aria-hidden="true"></span>
-            <div class="card-header">
-              <span class="card-kicker">Institution</span>
-              <span v-if="inst.sigle" class="sigle">{{ inst.sigle }}</span>
-            </div>
-            <h3>{{ inst.nom }}</h3>
-            <div class="card-count-stack">
-              <div class="card-count">{{ getEntityAdminsForInstitution(inst.id).length }} admin{{ getEntityAdminsForInstitution(inst.id).length !== 1 ? 's' : '' }}</div>
-              <div class="card-subcount">{{ getAgentsForInstitution(inst.id).length }} agent{{ getAgentsForInstitution(inst.id).length !== 1 ? 's' : '' }}</div>
-            </div>
-            <div class="card-footer">
-              <span class="card-action-text">
-                {{ selectedInstitutionId === inst.id ? 'Masquer la fiche' : 'Voir la fiche' }}
-              </span>
+            <div class="inst-sigle">{{ inst.sigle || (inst.nom || '?').slice(0, 2).toUpperCase() }}</div>
+            <div class="inst-name">{{ inst.nom }}</div>
+            <div class="inst-counts">
+              {{ getEntityAdminsForInstitution(inst.id).length + getAgentsForInstitution(inst.id).length }}
+              utilisateur{{ (getEntityAdminsForInstitution(inst.id).length + getAgentsForInstitution(inst.id).length) !== 1 ? 's' : '' }}
             </div>
           </button>
 
@@ -174,8 +166,8 @@
           </div>
         </div>
 
-        <p v-if="filteredInstitutions.length > 10" class="limit-hint">
-          Affichage limité aux 10 premières institutions. Utilisez la barre de recherche pour retrouver une institution précise.
+        <p v-if="filteredInstitutions.length > 12" class="limit-hint">
+          Affichage limité aux 12 premières institutions. Utilisez la barre de recherche pour retrouver une institution précise.
         </p>
 
         <div v-if="selectedInstitutionId" class="detail-section">
@@ -312,10 +304,10 @@
       <div class="activity-header">
         <div class="activity-title-block">
           <h2>Suivi des connexions des intervenants</h2>
-          <p>Historique en temps réel des dernières connexions</p>
+          <p>5 dernières personnes ayant interagi avec un texte — connexion, action circuit et texte concerné</p>
         </div>
         <div class="activity-controls">
-          <span class="activity-badge">{{ filteredActivityRows.length }} intervenant{{ filteredActivityRows.length !== 1 ? 's' : '' }}</span>
+          <span class="activity-badge">{{ recentActivityRows.length }} / {{ filteredActivityRows.length }} affichee{{ recentActivityRows.length !== 1 ? 's' : '' }}</span>
           <select id="activity-institution-filter" v-model="selectedActivityInstitution" class="activity-select">
             <option value="">Toutes les institutions</option>
             <option v-for="institutionName in activityInstitutionOptions" :key="institutionName" :value="institutionName">
@@ -331,7 +323,7 @@
         </div>
       </div>
 
-      <div class="table-wrap">
+      <div class="table-wrap activity-table-wrap">
         <table class="activity-table">
           <thead>
             <tr>
@@ -339,33 +331,45 @@
               <th>Nom</th>
               <th>Institution</th>
               <th>Rôle</th>
-              <th>Adresse IP</th>
-              <th>Email</th>
               <th>Statut</th>
+              <th>Action circuit</th>
+              <th>Texte concerné</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="entry in filteredActivityRows" :key="`activity-${entry.id}`" class="activity-row">
+            <tr v-for="entry in recentActivityRows" :key="`activity-${entry.id}`" class="activity-row">
               <td class="cell-day">{{ entry.last_login_day || '-' }}</td>
               <td class="cell-name">{{ [entry.nom, entry.prenom].filter(Boolean).join(' ') || '-' }}</td>
               <td><span class="tag-institution">{{ entry.institution || '-' }}</span></td>
               <td><span class="tag-role">{{ entry.role || '-' }}</span></td>
-              <td class="cell-mono">{{ entry.last_login_ip || '-' }}</td>
-              <td class="cell-email">{{ entry.email || '-' }}</td>
               <td>
                 <span class="status-pill" :class="entry.is_online ? 'status-online' : 'status-offline'">
                   <span class="status-dot" aria-hidden="true"></span>
                   {{ entry.is_online ? 'Connecté' : 'Hors ligne' }}
                 </span>
               </td>
+              <td>
+                <span v-if="getLastCircuitAction(entry.id).action !== '-'" class="tag-action">
+                  {{ getLastCircuitAction(entry.id).action }}
+                </span>
+                <span v-else class="cell-muted">—</span>
+              </td>
+              <td>
+                <template v-if="getLastCircuitAction(entry.id).textRef !== '-'">
+                  <span class="tag-type">{{ getLastCircuitAction(entry.id).typeLabel }}</span>
+                  {{ getLastCircuitAction(entry.id).textRef }}
+                </template>
+                <span v-else class="cell-muted">—</span>
+              </td>
             </tr>
-            <tr v-if="filteredActivityRows.length === 0">
+            <tr v-if="recentActivityRows.length === 0">
               <td colspan="7" class="empty-state">Aucun intervenant trouvé pour ce filtre.</td>
             </tr>
           </tbody>
         </table>
       </div>
     </section>
+    </div>
   </div>
 </template>
 
@@ -388,6 +392,10 @@ const users = ref<any[]>([])
 const institutions = ref<any[]>([])
 const roles = ref<any[]>([])
 const activityRows = ref<any[]>([])
+const historiques = ref<any[]>([])
+const loisList = ref<any[]>([])
+const decretsList = ref<any[]>([])
+const ordonnancesList = ref<any[]>([])
 const selectedActivityInstitution = ref('')
 const selectedActivityStatus = ref('')
 const institutionSearch = ref('')
@@ -494,8 +502,14 @@ const filteredActivityRows = computed(() => {
     filtered = filtered.filter((entry) => !entry.is_online)
   }
 
-  return filtered
+  return [...filtered].sort((left, right) => {
+    const leftTime = left?.last_login_at ? new Date(left.last_login_at).getTime() : 0
+    const rightTime = right?.last_login_at ? new Date(right.last_login_at).getTime() : 0
+    return rightTime - leftTime
+  })
 })
+
+const recentActivityRows = computed(() => filteredActivityRows.value.slice(0, 5))
 
 const connectedAgentsCount = computed(() => filteredActivityRows.value.filter((entry) => !!entry.is_online).length)
 
@@ -542,7 +556,36 @@ const filteredInstitutions = computed(() => {
     .sort((a, b) => String(a.nom || '').localeCompare(String(b.nom || ''), 'fr'))
 })
 
-const displayedInstitutions = computed(() => filteredInstitutions.value.slice(0, 10))
+const displayedInstitutions = computed(() => filteredInstitutions.value.slice(0, 12))
+
+function getLastCircuitAction(userId: number | null | undefined) {
+  if (!userId) return { action: '-', typeLabel: '', textRef: '-' }
+
+  const last = [...historiques.value]
+    .filter((h: any) => Number(h.user_id) === Number(userId))
+    .sort((a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0]
+
+  if (!last) return { action: '-', typeLabel: '', textRef: '-' }
+
+  const rawType = String(last.texte_type || '').toLowerCase()
+  const isLoi = rawType.includes('loi')
+  const isOrdonnance = rawType.includes('ordonnance')
+  const typeLabel = isLoi ? 'Loi' : isOrdonnance ? 'Ordonnance' : 'Arrêté'
+  let textRef = '-'
+
+  if (isLoi) {
+    const loi = loisList.value.find((t: any) => Number(t.id) === Number(last.texte_id))
+    textRef = loi?.numero_loi || loi?.titre || `Loi #${last.texte_id}`
+  } else if (isOrdonnance) {
+    const ord = ordonnancesList.value.find((t: any) => Number(t.id) === Number(last.texte_id))
+    textRef = ord?.numero_ordonnance || ord?.objet || `Ordonnance #${last.texte_id}`
+  } else {
+    const dec = decretsList.value.find((t: any) => Number(t.id) === Number(last.texte_id))
+    textRef = dec?.numero_decret || dec?.objet || `Arrêté #${last.texte_id}`
+  }
+
+  return { action: last.statut || 'Traitement', typeLabel, textRef }
+}
 
 const getSelectedInstitutionName = computed(() => {
   if (!selectedInstitutionId.value) return ''
@@ -614,17 +657,25 @@ function resetForm() {
 }
 
 async function loadData() {
-  const [usersList, institutionsList, rolesList, activityList] = await Promise.all([
+  const [usersList, institutionsList, rolesList, activityList, historiquesList, loisData, decretsData, ordonnancesData] = await Promise.all([
     readCollection('/users'),
     readCollection('/institutions'),
     readCollection('/roles'),
     readCollection('/users/activity'),
+    readCollection('/historiques').catch(() => []),
+    readCollection('/lois').catch(() => []),
+    readCollection('/decrets').catch(() => []),
+    readCollection('/ordonnances').catch(() => []),
   ])
 
   users.value = usersList
   institutions.value = institutionsList
   roles.value = rolesList
   activityRows.value = activityList
+  historiques.value = historiquesList
+  loisList.value = loisData
+  decretsList.value = decretsData
+  ordonnancesList.value = ordonnancesData
 }
 
 function getInstitutionName(institutionId: number | null | undefined) {
@@ -750,188 +801,70 @@ onMounted(async () => {
 
 <style scoped>
 .admin-section-page {
-  position: relative;
   min-height: 100vh;
-  padding: 1.25rem;
-  background:
-    radial-gradient(circle at 10% -8%, #dce8ff 0%, #eef4ff 35%, #f3f6fb 72%),
-    radial-gradient(circle at 90% 6%, rgba(242, 207, 122, 0.22) 0%, transparent 28%),
-    #f3f4f6;
+  background: #f3f6fb;
   color: #101828;
-  overflow: hidden;
 }
 
-.bg-orb {
-  position: absolute;
-  border-radius: 999px;
-  pointer-events: none;
-  z-index: 0;
+.sa-content {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 1.25rem;
 }
 
-.bg-orb-left {
-  width: 280px;
-  height: 280px;
-  top: 190px;
-  left: -140px;
-  background: radial-gradient(circle, rgba(31, 87, 190, 0.16), rgba(31, 87, 190, 0));
-}
-
-.bg-orb-right {
-  width: 320px;
-  height: 320px;
-  top: 120px;
-  right: -170px;
-  background: radial-gradient(circle, rgba(224, 178, 77, 0.2), rgba(224, 178, 77, 0));
-}
-
-.hero-header {
-  position: relative;
-  z-index: 1;
-  margin-bottom: 1rem;
-  padding: 1.1rem 1.2rem 1rem;
-  border-radius: 18px;
-  border: 1px solid #7aa2de;
-  background: linear-gradient(118deg, #1642a8 0%, #1f57be 42%, #245fcb 68%, #b57e18 140%);
-  box-shadow: 0 18px 36px rgba(18, 55, 140, 0.28);
-  overflow: hidden;
-}
-
-.hero-header h1 {
-  margin: 0;
-  font-size: clamp(1.35rem, 2.2vw, 1.8rem);
-  font-weight: 800;
-  color: #ffffff;
-  text-shadow: 0 2px 8px rgba(10, 35, 90, 0.35);
-}
-
-.hero-header p {
-  margin: 0.3rem 0 0;
-  color: #c8dcff;
-  font-size: 0.88rem;
-  max-width: 520px;
-}
-
-.hero-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.hero-text {
-  display: flex;
-  flex-direction: column;
-}
-
-.hero-badge {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.4rem;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 14px;
-  padding: 0.7rem 1rem;
-  flex-shrink: 0;
-  backdrop-filter: blur(6px);
-}
-
-.badge-icon {
-  font-size: 1.6rem;
-  line-height: 1;
-}
-
-.badge-label {
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 0.7rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  white-space: nowrap;
-}
-
-.hero-gold-bar {
-  margin-top: 0.85rem;
-  height: 3px;
-  border-radius: 4px;
-  background: linear-gradient(90deg, rgba(224, 178, 52, 0) 0%, #e0be3e 25%, #f2d96a 55%, #c89f31 80%, rgba(200, 159, 49, 0) 100%);
-}
-
-.back-button {
+.hero-back-btn {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: fit-content;
-  gap: 0;
-  border: 1px solid rgba(224, 190, 63, 0.55);
-  background: rgba(224, 178, 52, 0.12);
-  color: #f5e170;
-  border-radius: 6px;
-  padding: 0.14rem 0.36rem;
-  font-weight: 700;
-  font-size: 0.66rem;
-  line-height: 1;
+  gap: 4px;
+  color: #93c5fd;
+  background: transparent;
+  border: none;
   cursor: pointer;
-  letter-spacing: 0.02em;
-  margin-bottom: 0.4rem;
-  transition: background 0.15s;
+  font-size: 12px;
+  font-weight: 500;
+  margin-bottom: 16px;
+  transition: color 0.2s;
+  padding: 0;
 }
 
-.back-button:hover {
-  background: rgba(224, 178, 52, 0.22);
-  border-color: rgba(242, 210, 90, 0.7);
+.hero-back-btn:hover {
+  color: white;
 }
 
 .kpi-grid {
-  position: relative;
-  z-index: 1;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 0.75rem;
   margin-bottom: 1rem;
 }
 
 .kpi-card {
-  position: relative;
   display: flex;
   align-items: center;
+  gap: 0.75rem;
   background: linear-gradient(180deg, #ffffff 0%, #f9fbff 100%);
   border: 1px solid #c7d8f2;
   border-radius: 14px;
-  padding: 0.85rem;
-  min-height: 72px;
+  padding: 0.6rem 0.75rem;
+  min-height: 56px;
   box-shadow: 0 8px 20px rgba(27, 70, 145, 0.09);
 }
 
-.gold-line {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  border-radius: 16px 16px 0 0;
-  background: linear-gradient(90deg, #c89f31 0%, #e0be63 48%, #c89f31 100%);
+.kpi-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #e8f1ff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  flex-shrink: 0;
 }
 
-.kpi-content {
-  width: 100%;
-}
-
-.kpi-label {
-  display: block;
-  color: #475467;
-  font-size: 0.85rem;
-  white-space: nowrap;
-}
-
-.kpi-value {
-  display: block;
-  color: #0f172a;
-  font-size: 1.55rem;
-  font-weight: 800;
-  margin-top: 0.2rem;
-  line-height: 1;
-}
+.kpi-copy { min-width: 0; }
+.kpi-label { margin: 0; color: #475467; font-size: 0.7rem; }
+.kpi-value { margin: 0.1rem 0 0; color: #0f172a; font-size: 1.1rem; font-weight: 800; line-height: 1; }
 
 .workspace-grid {
   position: relative;
@@ -943,11 +876,13 @@ onMounted(async () => {
 
 .editor-card,
 .table-card {
-  background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+  background:
+    radial-gradient(circle at top right, rgba(37, 87, 190, 0.08), transparent 32%),
+    linear-gradient(180deg, #ffffff 0%, #f5f8ff 100%);
   border: 1px solid #c9daf4;
-  border-radius: 14px;
+  border-radius: 16px;
   padding: 0.9rem;
-  box-shadow: 0 10px 24px rgba(24, 72, 157, 0.08);
+  box-shadow: 0 12px 28px rgba(24, 72, 157, 0.08);
 }
 
 .editor-card {
@@ -1212,6 +1147,11 @@ select:focus {
   overflow-x: auto;
 }
 
+.activity-table-wrap {
+  max-height: 430px;
+  overflow: auto;
+}
+
 .table-subsection {
   margin-top: 1.1rem;
   padding-top: 1rem;
@@ -1238,10 +1178,41 @@ select:focus {
   padding: 1rem 0.75rem;
 }
 
+.tag-action {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: #eff6ff;
+  color: #1d4ed8;
+  white-space: nowrap;
+}
+
+.tag-type {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 6px;
+  padding: 0.15rem 0.4rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: #f0fdf4;
+  color: #15803d;
+  margin-right: 0.3rem;
+  white-space: nowrap;
+}
+
+.cell-muted {
+  color: #94a3b8;
+  font-size: 0.85rem;
+}
+
 .activity-card {
   position: relative;
   z-index: 1;
-  margin-top: 0.85rem;
+  margin: 0.85rem auto 0;
+  max-width: 1080px;
   background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
   border: 1px solid #c9daf4;
   border-radius: 14px;
@@ -1525,124 +1496,67 @@ td {
 
 .institutions-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.58rem;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 0.5rem;
   margin: 0.82rem 0 0.5rem;
 }
 
 .institution-card {
   all: unset;
-  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0.32rem;
-  min-height: 118px;
-  padding: 0.7rem;
-  background:
-    radial-gradient(circle at top right, rgba(31, 87, 190, 0.08), transparent 36%),
-    linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
-  border: 1px solid #d8e3f5;
-  border-radius: 14px;
+  align-items: center;
+  text-align: center;
+  gap: 0.35rem;
+  padding: 0.65rem 0.4rem 0.5rem;
+  background: #ffffff;
+  border: 1px solid #e2eaf5;
+  border-radius: 12px;
   cursor: pointer;
-  box-shadow: 0 10px 20px rgba(24, 73, 169, 0.07);
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
 }
 
 .institution-card:hover {
-  border-color: rgba(24, 73, 169, 0.4);
-  box-shadow: 0 14px 24px rgba(24, 73, 169, 0.11);
-  transform: translateY(-1px);
+  border-color: #93bdf8;
+  box-shadow: 0 4px 14px rgba(24, 73, 169, 0.1);
 }
 
 .institution-card.is-selected {
   border-color: #1849a9;
-  background:
-    radial-gradient(circle at top right, rgba(31, 87, 190, 0.14), transparent 38%),
-    linear-gradient(180deg, #f8fbff 0%, #edf4ff 100%);
-  box-shadow: 0 16px 28px rgba(24, 73, 169, 0.14);
+  background: #f0f6ff;
 }
 
-.card-accent {
-  width: 42px;
-  height: 3px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #1f57be 0%, #e0be3e 100%);
-}
-
-.card-header {
+.inst-sigle {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #1e56c8 0%, #3b7de8 100%);
+  color: #fff;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
-.card-kicker {
-  color: #1d4b9f;
-  font-size: 0.64rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.institution-card h3 {
-  margin: 0;
+.inst-name {
+  font-size: 0.7rem;
+  font-weight: 700;
   color: #0f172a;
-  font-size: 0.8rem;
-  font-weight: 800;
-  line-height: 1.26;
-  line-clamp: 2;
+  line-height: 1.25;
   display: -webkit-box;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-.sigle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 36px;
-  height: 24px;
-  padding: 0 0.42rem;
-  background: rgba(24, 73, 169, 0.09);
-  color: #1849a9;
-  border: 1px solid rgba(24, 73, 169, 0.16);
-  border-radius: 999px;
-  font-size: 0.62rem;
-  font-weight: 800;
-  flex-shrink: 0;
-}
-
-.card-count {
-  color: #344054;
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-
-.card-count-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 0.08rem;
-}
-
-.card-subcount {
-  color: #667085;
-  font-size: 0.67rem;
-  font-weight: 600;
-}
-
-.card-footer {
-  margin-top: auto;
-  padding-top: 0.18rem;
-}
-
-.card-action-text {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  color: #1849a9;
-  font-size: 0.68rem;
-  font-weight: 700;
+.inst-counts {
+  font-size: 0.63rem;
+  color: #94a3b8;
+  font-weight: 500;
 }
 
 .detail-section {
@@ -1850,9 +1764,6 @@ td {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .institutions-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 
   .detail-header {
     flex-direction: column;
@@ -1861,10 +1772,6 @@ td {
 }
 
 @media (max-width: 720px) {
-  .institutions-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .inline-super-admin-actions {
     margin-left: 0;
   }
@@ -1897,3 +1804,9 @@ td {
   }
 }
 </style>
+
+
+
+
+
+

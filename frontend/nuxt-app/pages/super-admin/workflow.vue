@@ -1,26 +1,43 @@
 <template>
   <div class="admin-section-page">
-    <header class="hero-header">
-      <div>
-        <button type="button" class="back-button" @click="goBack">Retour</button>
-        <h1>Gestion des circuits</h1>
-        <p>Chaque type de texte a un circuit unique et des étapes modifiables dans le temps.</p>
-      </div>
-      <div class="hero-metrics">
-        <article class="metric-chip">
-          <span>Circuits</span>
-          <strong>{{ circuits.length }}</strong>
-        </article>
-        <article class="metric-chip">
-          <span>Étapes</span>
-          <strong>{{ etapes.length }}</strong>
-        </article>
-      </div>
-      <div class="hero-gold-bar" aria-hidden="true"></div>
-    </header>
 
-    <AppAlert v-if="feedback" type="success" :message="feedback" />
-    <AppAlert v-if="error" type="error" :message="error" />
+    <div class="relative overflow-hidden" style="min-height: 180px; padding-bottom: 52px;">
+      <div class="absolute inset-0" style="background-image: url('/images/bureau.png'); background-size: cover; background-position: center top;"></div>
+      <div class="absolute inset-0" style="background: linear-gradient(to right, rgba(11,37,98,0.94) 0%, rgba(26,79,175,0.88) 50%, rgba(43,131,212,0.82) 100%);"></div>
+      <div class="absolute inset-0" style="opacity: 0.06; background-image: repeating-linear-gradient(135deg, white 0px, white 1px, transparent 1px, transparent 24px);"></div>
+      <div class="relative z-10 px-6 pt-4 pb-2">
+        <button type="button" @click="goBack" class="hero-back-btn">Retour</button>
+        <div style="text-align: center; padding-bottom: 8px;">
+          <p style="color: #93c5fd; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; margin: 0 0 12px;">Administration centrale · Super Admin</p>
+          <h1 style="color: white; font-size: 1.75rem; font-weight: 900; letter-spacing: -0.02em; margin: 0 0 8px; text-shadow: 0 2px 8px rgba(0,0,0,0.3);">Gestion des circuits</h1>
+          <p style="color: #bfdbfe; font-size: 13px; font-weight: 500; margin: 0;">Chaque type de texte a un circuit unique et des étapes modifiables dans le temps.</p>
+        </div>
+      </div>
+      <svg class="absolute bottom-0 left-0 w-full" viewBox="0 0 1440 60" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M0,60 C240,10 480,50 720,30 C960,10 1200,50 1440,20 L1440,60 Z" fill="white"/>
+      </svg>
+    </div>
+
+    <div class="sa-content">
+      <AppAlert v-if="feedback" type="success" :message="feedback" />
+      <AppAlert v-if="error" type="error" :message="error" />
+
+      <section class="kpi-grid">
+        <article class="kpi-card">
+          <div class="kpi-icon">🔄</div>
+          <div class="kpi-copy">
+            <p class="kpi-label">Circuits</p>
+            <p class="kpi-value">{{ circuits.length }}</p>
+          </div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-icon">📋</div>
+          <div class="kpi-copy">
+            <p class="kpi-label">Étapes</p>
+            <p class="kpi-value">{{ etapes.length }}</p>
+          </div>
+        </article>
+      </section>
 
     <section class="cards-grid">
       <article
@@ -156,20 +173,30 @@
       </div>
     </section>
 
-    <section class="stats-grid">
-      <article class="mini-card">
-        <span>Historique</span>
-        <strong>{{ historiques.length }}</strong>
-      </article>
-      <article class="mini-card">
-        <span>Interventions</span>
-        <strong>{{ interventions.length }}</strong>
-      </article>
-      <article class="mini-card">
-        <span>Institutions</span>
-        <strong>{{ institutions.length }}</strong>
-      </article>
-    </section>
+      <section class="kpi-grid stats-kpi">
+        <article class="kpi-card">
+          <div class="kpi-icon">📚</div>
+          <div class="kpi-copy">
+            <p class="kpi-label">Historique</p>
+            <p class="kpi-value">{{ historiques.length }}</p>
+          </div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-icon">🔧</div>
+          <div class="kpi-copy">
+            <p class="kpi-label">Interventions</p>
+            <p class="kpi-value">{{ interventions.length }}</p>
+          </div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-icon">🏛</div>
+          <div class="kpi-copy">
+            <p class="kpi-label">Institutions</p>
+            <p class="kpi-value">{{ institutions.length }}</p>
+          </div>
+        </article>
+      </section>
+    </div>
   </div>
 </template>
 
@@ -469,91 +496,33 @@ onMounted(async () => {
 <style scoped>
 .admin-section-page {
   min-height: 100vh;
-  padding: 1.25rem;
-  background:
-    radial-gradient(circle at 8% -12%, rgba(15, 118, 110, 0.18) 0%, rgba(15, 118, 110, 0) 36%),
-    radial-gradient(circle at 92% -8%, rgba(245, 158, 11, 0.2) 0%, rgba(245, 158, 11, 0) 34%),
-    linear-gradient(180deg, #f3f7ff 0%, #eef6f8 100%);
+  background: #f3f6fb;
   color: #0f172a;
 }
 
-.hero-header {
-  position: relative;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 1rem;
-  background: linear-gradient(118deg, #1642a8 0%, #1f57be 42%, #245fcb 68%, #b57e18 140%);
-  border: 1px solid #7aa2de;
-  border-radius: 18px;
-  padding: 0.95rem 1rem 0.85rem;
-  margin-bottom: 1rem;
-  box-shadow: 0 18px 36px rgba(18, 55, 140, 0.28);
-  overflow: hidden;
+.sa-content {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 1.25rem;
 }
 
-.back-button {
-  border: 1px solid rgba(224, 190, 63, 0.55);
-  border-radius: 6px;
-  padding: 0.14rem 0.36rem;
-  background: rgba(224, 178, 52, 0.12);
-  color: #f5e170;
-  font-weight: 700;
-  font-size: 0.66rem;
+.hero-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #93c5fd;
+  background: transparent;
+  border: none;
   cursor: pointer;
-  margin-bottom: 0.4rem;
+  font-size: 12px;
+  font-weight: 500;
+  margin-bottom: 16px;
+  transition: color 0.2s;
+  padding: 0;
 }
 
-.hero-header h1 {
-  margin: 0;
-  font-size: 1.35rem;
-  color: #ffffff;
-}
-
-.hero-header p {
-  margin: 0.3rem 0 0;
-  color: #dbe8ff;
-}
-
-.hero-metrics {
-  display: flex;
-  gap: 0.6rem;
-  margin-top: 0.1rem;
-}
-
-.metric-chip {
-  min-width: 92px;
-  border-radius: 12px;
-  padding: 0.45rem 0.62rem;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  backdrop-filter: blur(5px);
-  text-align: center;
-}
-
-.metric-chip span {
-  display: block;
-  color: #cfe2ff;
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-
-.metric-chip strong {
-  display: block;
-  margin-top: 0.15rem;
-  color: #ffffff;
-  font-size: 1.1rem;
-  font-weight: 800;
-}
-
-.hero-gold-bar {
-  position: absolute;
-  left: 0.9rem;
-  right: 0.9rem;
-  bottom: 0.42rem;
-  height: 3px;
-  border-radius: 4px;
-  background: linear-gradient(90deg, rgba(224, 178, 52, 0) 0%, #e0be3e 25%, #f2d96a 55%, #c89f31 80%, rgba(200, 159, 49, 0) 100%);
+.hero-back-btn:hover {
+  color: white;
 }
 
 .cards-grid {
@@ -763,29 +732,44 @@ th {
   font-size: 0.9rem;
 }
 
-.stats-grid {
+.kpi-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 0.75rem;
+  margin-bottom: 1rem;
 }
 
-.mini-card {
-  background: linear-gradient(180deg, #ffffff 0%, #f7fbff 100%);
-  border: 1px solid #cfe0f8;
-  border-radius: 12px;
-  padding: 0.85rem;
+.stats-kpi {
+  margin-top: 1rem;
 }
 
-.mini-card span {
-  color: #64748b;
-  font-size: 0.84rem;
+.kpi-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: linear-gradient(180deg, #ffffff 0%, #f9fbff 100%);
+  border: 1px solid #c7d8f2;
+  border-radius: 14px;
+  padding: 0.6rem 0.75rem;
+  min-height: 56px;
+  box-shadow: 0 8px 20px rgba(27, 70, 145, 0.09);
 }
 
-.mini-card strong {
-  display: block;
-  margin-top: 0.2rem;
-  font-size: 1.2rem;
+.kpi-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #e8f1ff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  flex-shrink: 0;
 }
+
+.kpi-copy { min-width: 0; }
+.kpi-label { margin: 0; color: #475467; font-size: 0.7rem; }
+.kpi-value { margin: 0.1rem 0 0; color: #0f172a; font-size: 1.1rem; font-weight: 800; line-height: 1; }
 
 @media (max-width: 980px) {
   .panel-grid {
@@ -794,10 +778,6 @@ th {
 }
 
 @media (max-width: 760px) {
-  .stats-grid {
-    grid-template-columns: 1fr;
-  }
-
   .form-grid {
     grid-template-columns: 1fr;
   }

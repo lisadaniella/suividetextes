@@ -14,7 +14,7 @@ class SupraAdminTest extends TestCase
 
     public function test_non_supra_cannot_manage_supra_actions()
     {
-        $institution = Institution::create(['nom' => 'Min Test', 'sigle' => 'MT', 'matricule' => 'MT-1']);
+        $institution = Institution::create(['nom' => 'Min Test', 'sigle' => 'MT']);
 
         $normal = User::create([
             'nom' => 'Normal', 'prenom' => 'User', 'email' => 'normal@example.com', 'password' => 'password', 'institution_id' => $institution->id,
@@ -31,7 +31,7 @@ class SupraAdminTest extends TestCase
 
     public function test_supra_can_promote_and_demote()
     {
-        $institution = Institution::create(['nom' => 'Min Test', 'sigle' => 'MT', 'matricule' => 'MT-2']);
+        $institution = Institution::create(['nom' => 'Min Test', 'sigle' => 'MT']);
 
         $supra = User::create([
             'nom' => 'Supra', 'prenom' => 'Admin', 'email' => 'supra@example.com', 'password' => 'password', 'institution_id' => $institution->id, 'is_supra_admin' => true,
@@ -52,7 +52,7 @@ class SupraAdminTest extends TestCase
 
     public function test_supra_can_assign_and_revoke_role()
     {
-        $institution = Institution::create(['nom' => 'Min Test', 'sigle' => 'MT', 'matricule' => 'MT-3']);
+        $institution = Institution::create(['nom' => 'Min Test', 'sigle' => 'MT']);
 
         $supra = User::create([
             'nom' => 'Supra', 'prenom' => 'Admin', 'email' => 'supra2@example.com', 'password' => 'password', 'institution_id' => $institution->id, 'is_supra_admin' => true,
@@ -74,3 +74,4 @@ class SupraAdminTest extends TestCase
         ])->assertStatus(200)->assertJsonPath('data.role_id', null);
     }
 }
+

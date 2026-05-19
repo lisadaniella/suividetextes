@@ -57,12 +57,19 @@ class LoiController extends BaseApiController
             }
             $data['institution_id'] = $institutionId;
             $data['etat'] = $data['etat'] ?? 'en_cours';
+        } else {
+            // Super admin : institution fournie par le formulaire, sinon erreur explicite
+            if (empty($data['institution_id'])) {
+                return $this->errorResponse('Veuillez sélectionner l\'institution initiatrice.', 422);
+            }
+            $data['etat'] = $data['etat'] ?? 'en_cours';
+        }
 
-            if (empty($data['circuit_id'])) {
-                $circuit = \App\Models\Circuit::where('type_texte', 'loi')->where('actif', true)->first();
-                if ($circuit) {
-                    $data['circuit_id'] = $circuit->id;
-                }
+        // Résolution du circuit pour tous les profils (super admin inclus)
+        if (empty($data['circuit_id'])) {
+            $circuit = \App\Models\Circuit::where('type_texte', 'loi')->where('actif', true)->first();
+            if ($circuit) {
+                $data['circuit_id'] = $circuit->id;
             }
         }
 
@@ -71,6 +78,30 @@ class LoiController extends BaseApiController
         }
 
         $item = Loi::create($data);
+
+        // Auto-valider l'étape d'initiation (étape 1) dès la création du texte,
+        // afin que le circuit passe immédiatement à l'étape 2 (institution suivante).
+        if ($item->circuit_id) {
+            $firstStep = EtapeCircuit::where('circuit_id', $item->circuit_id)
+                ->orderBy('ordre')
+                ->first();
+            if ($firstStep) {
+                HistoriqueEtapeTexte::create([
+                    'texte_type'       => 'loi',
+                    'texte_id'         => $item->id,
+                    'etape_circuit_id' => $firstStep->id,
+                    'statut'           => 'valide',
+                    'commentaire'      => 'Texte initié.',
+                    'user_id'          => auth()->id(),
+                ]);
+                $totalSteps = $this->getTotalSteps((int) $item->circuit_id);
+                $this->notifyCircuitProgress(
+                    (int) $item->circuit_id, 'loi', $item->id,
+                    $item->titre ?? 'Sans titre', 1, $totalSteps
+                );
+            }
+        }
+
         return $this->successResponse($item, 201);
     }
 
@@ -103,24 +134,22 @@ class LoiController extends BaseApiController
         if ($item->circuit_id) {
             $completedCount = $this->getCompletedStepCount('loi', $item->id);
             if ($completedCount === 0) {
-                // Retour vers l'initiateur
                 if ($item->institution_id) {
                     $this->notifyInstitutionUsers(
                         (int) $item->institution_id,
-                        'Retour sur votre loi',
-                        "Le validateur a retourné le texte « {$item->titre} » avec la remarque : {$commentaire}",
+                        'Votre texte a été retourné',
+                        "Votre loi « {$item->titre} » vous a été retournée pour correction. Motif indiqué : {$commentaire}",
                         'loi',
                         $item->id
                     );
                 }
             } else {
-                // Retour vers l'étape précédente
                 $prevStep = $this->getStepAtIndex((int) $item->circuit_id, $completedCount - 1);
                 if ($prevStep?->institution_id) {
                     $this->notifyInstitutionUsers(
                         (int) $prevStep->institution_id,
-                        'Retour sur une loi',
-                        "Un retour a été effectué sur le texte « {$item->titre} » : {$commentaire}",
+                        'Un texte vous a été retourné pour révision',
+                        "La loi « {$item->titre} » a été retournée à l'étape précédente. Motif : {$commentaire}",
                         'loi',
                         $item->id
                     );
@@ -172,8 +201,8 @@ class LoiController extends BaseApiController
             if ($activeStep?->institution_id) {
                 $this->notifyInstitutionUsers(
                     (int) $activeStep->institution_id,
-                    'Document corrigé à valider',
-                    "L'initiateur a corrigé et renvoyé le texte « {$item->titre} » pour votre validation.",
+                    'Un texte corrigé attend votre validation',
+                    "L'initiateur a apporté les corrections demandées sur la loi « {$item->titre} ». Le texte est de nouveau prêt pour votre examen.",
                     'loi',
                     $item->id
                 );
@@ -191,6 +220,10 @@ class LoiController extends BaseApiController
         $item = Loi::find($id);
         if (! $item) {
             return $this->errorResponse('Loi not found', 404);
+        }
+
+        if ($item->etat === 'publie') {
+            return $this->errorResponse('Ce texte a déjà été adopté au Journal Officiel. Le circuit est terminé, aucune action supplémentaire n\'est possible.', 409);
         }
 
         if (! $this->canActOnActiveWorkflowStep(
@@ -216,33 +249,40 @@ class LoiController extends BaseApiController
                 ->count();
         }
 
+        // Guard : bloquer la re-validation d'une étape déjà validée (même pour le super admin)
+        if ($item->circuit_id) {
+            $activeStep = $this->getStepAtIndex((int) $item->circuit_id, $completedCount);
+            if ($activeStep && HistoriqueEtapeTexte::where('texte_type', 'loi')
+                ->where('texte_id', $item->id)
+                ->where('etape_circuit_id', $activeStep->id)
+                ->where('statut', 'valide')
+                ->exists()) {
+                return $this->errorResponse('Cette étape a déjà été validée. Le circuit a progressé.', 409);
+            }
+        }
+
         $commentaire = trim((string) $request->input('commentaire', 'Étape validée.'));
         $this->createHistoriqueEntry($item, 'valide', $commentaire, $request->input('etape_circuit_id'));
         $completedCount++;
 
         if ($totalSteps > 0 && $completedCount >= $totalSteps) {
             $item->etat = 'publie';
+            $item->date_publication = now()->toDateString();
         } elseif ($item->etat !== 'en_cours') {
             $item->etat = 'en_cours';
         }
         $item->save();
 
-        // Notification : notifier l'institution de l'étape suivante
-        if ($item->circuit_id && $completedCount < $totalSteps) {
-            $nextStep = $this->getStepAtIndex((int) $item->circuit_id, $completedCount);
-            if ($nextStep?->institution_id) {
-                $this->notifyInstitutionUsers(
-                    (int) $nextStep->institution_id,
-                    'Nouveau texte à valider',
-                    "Le texte « {$item->titre} » est maintenant à l'étape {$nextStep->nom} et attend votre validation.",
-                    'loi',
-                    $item->id
-                );
-            }
+        // Notifier toutes les institutions du circuit de la progression
+        if ($item->circuit_id && $totalSteps > 0) {
+            $this->notifyCircuitProgress(
+                (int) $item->circuit_id, 'loi', $item->id,
+                $item->titre ?? 'Sans titre', $completedCount, $totalSteps
+            );
         }
 
         $message = ($totalSteps > 0 && $completedCount >= $totalSteps)
-            ? 'Texte publié. Le circuit est complet.'
+            ? 'Texte adopté au Journal Officiel. Le circuit est complet et le dossier est versé aux archives.'
             : 'Étape validée. Le texte avance au prochain jalon.';
 
         return $this->successResponse(['message' => $message, 'data' => $item]);

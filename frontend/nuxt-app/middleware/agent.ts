@@ -16,8 +16,8 @@ export default defineNuxtRouteMiddleware(async (to) => {
     return
   }
 
-  // Les admins d'entité ont leur propre espace
-  if (isEntityAdmin()) return navigateTo('/ministere')
+  // Les admins d'entité ont accès complet à la page agent (initiation, validation…)
+  // Pas de redirection vers /ministere — ils peuvent naviguer librement entre les deux espaces.
 
-  // Les agents simples peuvent accéder → on laisse passer
+  // Les autres utilisateurs (agents simples, initiateurs) passent également.
 })

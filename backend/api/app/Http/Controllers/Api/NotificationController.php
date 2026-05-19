@@ -67,6 +67,20 @@ class NotificationController extends BaseApiController
         return $this->successResponse($item);
     }
 
+    public function markAllRead()
+    {
+        $currentUser = $this->currentUser();
+        if (! $currentUser) {
+            return $this->errorResponse('Non authentifié.', 401);
+        }
+
+        Notification::where('user_id', $currentUser->id)
+            ->where('is_read', false)
+            ->update(['is_read' => true]);
+
+        return $this->successResponse(['message' => 'Toutes les notifications ont été marquées comme lues.']);
+    }
+
     public function destroy($id)
     {
         if (! $this->isSuperAdmin()) {

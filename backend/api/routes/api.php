@@ -159,6 +159,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('institutions/{institution}/revoke-role', [\App\Http\Controllers\Api\SupraAdminController::class, 'revokeRole']);
     Route::apiResource('interventions', InterventionController::class);
     Route::apiResource('lois', LoiController::class);
+    Route::post('notifications/mark-all-read', [\App\Http\Controllers\Api\NotificationController::class, 'markAllRead']);
     Route::apiResource('notifications', NotificationController::class);
     Route::apiResource('ordonnances', OrdonnanceController::class);
     Route::apiResource('roles', RoleController::class);

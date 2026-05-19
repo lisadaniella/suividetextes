@@ -28,7 +28,6 @@ class ModelsRelationsTest extends TestCase
         $institution = Institution::create([
             'nom' => 'Ministère Test',
             'sigle' => 'MT',
-            'matricule' => 'MT-001',
         ]);
 
         $etape = EtapeCircuit::create([
@@ -49,7 +48,6 @@ class ModelsRelationsTest extends TestCase
         $institution = Institution::create([
             'nom' => 'Ministère Test',
             'sigle' => 'MT',
-            'matricule' => 'MT-002',
         ]);
 
         $user = User::factory()->create();
@@ -112,3 +110,4 @@ class ModelsRelationsTest extends TestCase
         $this->assertEquals($etape->id, $intervention->etapes_circuits_id);
     }
 }
+

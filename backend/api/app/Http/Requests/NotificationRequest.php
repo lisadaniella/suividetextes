@@ -14,12 +14,12 @@ class NotificationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'user_id' => 'required|exists:users,id',
+            'user_id'   => 'sometimes|required|exists:users,id',
             'text_type' => 'nullable|string',
-            'text_id' => 'nullable|integer',
-            'title' => 'required|string|max:255',
-            'message' => 'nullable|string',
-            'is_read' => 'sometimes|boolean',
+            'text_id'   => 'nullable|integer',
+            'title'     => 'sometimes|required|string|max:255',
+            'message'   => 'nullable|string',
+            'is_read'   => 'sometimes|boolean',
         ];
     }
 }
