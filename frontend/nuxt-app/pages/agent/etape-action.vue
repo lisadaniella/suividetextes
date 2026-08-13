@@ -83,13 +83,29 @@
             </div>
 
             <div class="form-field">
-              <label for="commentaire-signature">Motif (obligatoire seulement pour rejet)</label>
+              <label for="commentaire-signature">Commentaire (optionnel pour validation)</label>
               <textarea
                 id="commentaire-signature"
                 v-model="commentaire"
                 rows="3"
-                placeholder="Commentaire de signature ou motif du rejet..."
+                placeholder="Commentaire de signature..."
               ></textarea>
+            </div>
+
+            <div class="form-field rejection-file-field" style="border: 1px solid #e5e7eb; padding: 1rem; border-radius: 8px; background: #f9fafb;">
+              <label for="rejection-file-signature" style="font-weight: 600; color: #374151;">Document de rejet (obligatoire pour rejeter)</label>
+              <p style="font-size: 0.85rem; color: #6b7280; margin: 0.3rem 0 0.8rem;">Déposez un document administratif expliquant les motifs du rejet (PDF, Word, ODT)</p>
+              <input
+                id="rejection-file-signature"
+                ref="rejectionFileInputRef"
+                type="file"
+                accept=".pdf,.doc,.docx,.odt"
+                style="margin-bottom: 0.5rem; width: 100%;"
+                @change="onRejectionFileChange"
+              />
+              <p v-if="rejectionFile" style="font-size: 0.85rem; color: #059669; margin: 0.5rem 0 0;">
+                ✓ {{ rejectionFile.name }} ({{ (rejectionFile.size / 1024).toFixed(0) }} KB)
+              </p>
             </div>
 
             <div class="signature-main-actions">
@@ -105,7 +121,7 @@
               <button
                 type="button"
                 class="btn btn-reject-main"
-                :disabled="submitting || !commentaire.trim()"
+                :disabled="submitting || !rejectionFile"
                 @click="submitRejectDocument"
               >
                 {{ submitting ? 'Traitement...' : 'Rejeter' }}
@@ -130,13 +146,29 @@
             </div>
 
             <div class="form-field">
-              <label for="commentaire">Commentaire (requis pour rejeter)</label>
+              <label for="commentaire">Commentaire (optionnel pour validation)</label>
               <textarea
                 id="commentaire"
                 v-model="commentaire"
-                rows="4"
-                placeholder="Commentaire de validation ou motif du rejet..."
+                rows="3"
+                placeholder="Commentaire ou suggestions..."
               ></textarea>
+            </div>
+
+            <div class="form-field rejection-file-field" style="border: 1px solid #e5e7eb; padding: 1rem; border-radius: 8px; background: #f9fafb;">
+              <label for="rejection-file" style="font-weight: 600; color: #374151;">Document de rejet (obligatoire pour rejeter)</label>
+              <p style="font-size: 0.85rem; color: #6b7280; margin: 0.3rem 0 0.8rem;">Déposez un document administratif expliquant les motifs du rejet (PDF, Word, ODT)</p>
+              <input
+                id="rejection-file"
+                ref="rejectionFileInputRef"
+                type="file"
+                accept=".pdf,.doc,.docx,.odt"
+                style="margin-bottom: 0.5rem; width: 100%;"
+                @change="onRejectionFileChange"
+              />
+              <p v-if="rejectionFile" style="font-size: 0.85rem; color: #059669; margin: 0.5rem 0 0;">
+                ✓ {{ rejectionFile.name }} ({{ (rejectionFile.size / 1024).toFixed(0) }} KB)
+              </p>
             </div>
 
             <div class="action-btns">
@@ -144,7 +176,7 @@
                 v-if="canReviewActions && isSelectedStepActive"
                 type="button"
                 class="btn btn-reject"
-                :disabled="submitting || !commentaire.trim()"
+                :disabled="submitting || !rejectionFile"
                 @click="submitRejectDocument"
               >
                 {{ submitting ? 'Traitement...' : 'Rejeter le document' }}
@@ -160,15 +192,6 @@
                 {{ submitting ? 'Traitement...' : 'Valider et passer a l\'etape suivante' }}
               </button>
 
-              <button
-                v-if="canUploadDocument && isRetourState && isSelectedStepActive"
-                type="button"
-                class="btn btn-correct"
-                :disabled="submitting || !commentaire.trim()"
-                @click="submitCorrection"
-              >
-                {{ submitting ? 'Traitement...' : 'Corriger et renvoyer' }}
-              </button>
             </div>
           </template>
         </article>
@@ -211,8 +234,8 @@
             Ouvrir dans un nouvel onglet
           </a>
 
-          <div v-if="canUploadDocument && (isRetourState || documents.length === 0)" class="upload-zone">
-            <p class="upload-title">{{ isRetourState ? 'Televerser la version corrigee' : 'Joindre le document initial manquant' }}</p>
+          <div v-if="canUploadDocument && documents.length === 0" class="upload-zone">
+            <p class="upload-title">Joindre le document initial manquant</p>
             <input
               ref="fileInputRef"
               type="file"
@@ -220,7 +243,7 @@
               @change="onFileChange"
             />
             <button type="button" class="btn btn-upload" :disabled="!newFile || uploadingDoc" @click="uploadDocument">
-              {{ uploadingDoc ? 'Envoi...' : (isRetourState ? 'Envoyer le document corrige' : 'Joindre le document') }}
+              {{ uploadingDoc ? 'Envoi...' : 'Joindre le document' }}
             </button>
           </div>
         </article>
@@ -283,6 +306,10 @@ const docsLoading = ref(false)
 const newFile = ref<File | null>(null)
 const uploadingDoc = ref(false)
 const fileInputRef = ref<HTMLInputElement | null>(null)
+
+const rejectionFile = ref<File | null>(null)
+const rejectionFileInputRef = ref<HTMLInputElement | null>(null)
+const uploadingRejectionDoc = ref(false)
 
 const readerOpen = ref(false)
 const readerUrl = ref('')
@@ -807,6 +834,10 @@ function onFileChange(event: Event) {
   newFile.value = (event.target as HTMLInputElement).files?.[0] ?? null
 }
 
+function onRejectionFileChange(event: Event) {
+  rejectionFile.value = (event.target as HTMLInputElement).files?.[0] ?? null
+}
+
 async function uploadDocument() {
   if (!newFile.value || !textId) return
   uploadingDoc.value = true
@@ -884,52 +915,49 @@ async function submitRejectDocument() {
     return
   }
 
-  const cmt = commentaire.value.trim()
-  if (!cmt) {
-    error.value = 'Un commentaire est obligatoire pour rejeter le document.'
+  if (!rejectionFile.value) {
+    error.value = 'Un document de rejet est obligatoire. Veuillez déposer un fichier administratif expliquant les motifs du rejet.'
     return
   }
 
   submitting.value = true
+  uploadingRejectionDoc.value = true
   error.value = ''
   feedback.value = ''
   try {
+    // Upload the rejection document first
+    const formData = new FormData()
+    formData.append('text_type', textTypeClass())
+    formData.append('text_id', textId)
+    formData.append('name', `MOTIF_REJET - ${rejectionFile.value.name}`)
+    formData.append('file', rejectionFile.value)
+
+    const token = getToken()
+    const docResponse = await fetch(`${apiBase}/documents`, {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: formData,
+    })
+
+    if (!docResponse.ok) {
+      throw new Error('Impossible de télécharger le document de rejet.')
+    }
+
+    // Then submit the rejection with the optional comment
+    const cmt = commentaire.value.trim()
     await createResource(`${endpointBase()}/retour`, {
-      commentaire: cmt,
+      commentaire: cmt || 'Rejet enregistré. Motif disponible dans le document joint.',
       ...(etapeCircuitId ? { etape_circuit_id: Number(etapeCircuitId) } : {}),
     })
-    feedback.value = 'Document rejete. L\'initiateur a ete notifie automatiquement.'
+    
+    feedback.value = 'Document rejeté. L\'initiateur a été notifié automatiquement avec le motif du rejet.'
+    rejectionFile.value = null
     setTimeout(() => navigateTo('/agent'), 1200)
   } catch (err: any) {
     error.value = err?.message ?? 'Impossible de rejeter ce document.'
   } finally {
     submitting.value = false
-  }
-}
-
-async function submitCorrection() {
-  if (!textId) return
-  const cmt = commentaire.value.trim()
-  if (!cmt) {
-    error.value = 'Decrivez la correction avant de renvoyer.'
-    return
-  }
-
-  submitting.value = true
-  error.value = ''
-  feedback.value = ''
-  try {
-    await createResource(`${endpointBase()}/corriger-renvoyer`, {
-      commentaire: cmt,
-      contenu: contentEdit.value.trim() || undefined,
-      ...(etapeCircuitId ? { etape_circuit_id: Number(etapeCircuitId) } : {}),
-    })
-    feedback.value = 'Correction envoyee. Le validateur est notifie.'
-    setTimeout(() => navigateTo('/agent'), 1200)
-  } catch (err: any) {
-    error.value = err?.message ?? 'Impossible d\'envoyer la correction.'
-  } finally {
-    submitting.value = false
+    uploadingRejectionDoc.value = false
   }
 }
 
@@ -1209,13 +1237,6 @@ textarea:focus { outline: none; border-color: #2563eb; background: #fff; }
   color: #b91c1c;
   border-color: #fecdd3;
   flex: 1;
-}
-
-.btn-correct {
-  background: #fff7ed;
-  color: #b45309;
-  border-color: #fed7aa;
-  width: 100%;
 }
 
 .doc-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.7rem; }

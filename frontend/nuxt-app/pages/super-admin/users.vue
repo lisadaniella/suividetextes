@@ -319,7 +319,6 @@
             <option value="online">Connecté</option>
             <option value="offline">Hors ligne</option>
           </select>
-          <button class="export-btn" @click="exportActivityCSV">⬇ Exporter CSV</button>
         </div>
       </div>
 
@@ -334,6 +333,7 @@
               <th>Statut</th>
               <th>Action circuit</th>
               <th>Texte concerné</th>
+              <th>Pièce jointe</th>
             </tr>
           </thead>
           <tbody>
@@ -361,9 +361,17 @@
                 </template>
                 <span v-else class="cell-muted">—</span>
               </td>
+              <td>
+                <button v-if="getAccuseReceptionDoc(entry.id)" type="button" class="tag-action"
+                  style="cursor: pointer; border: none;"
+                  @click="downloadActivityDocument(getAccuseReceptionDoc(entry.id))">
+                  📎 Consulter
+                </button>
+                <span v-else class="cell-muted">—</span>
+              </td>
             </tr>
             <tr v-if="recentActivityRows.length === 0">
-              <td colspan="7" class="empty-state">Aucun intervenant trouvé pour ce filtre.</td>
+              <td colspan="8" class="empty-state">Aucun intervenant trouvé pour ce filtre.</td>
             </tr>
           </tbody>
         </table>
@@ -383,8 +391,8 @@ definePageMeta({
   middleware: ['auth', 'super-admin'],
 })
 
-const { user } = useAuth()
-const { createResource, deleteResource, readCollection, updateResource } = useSuperAdminApi()
+const { user, getToken } = useAuth()
+const { apiBase, createResource, deleteResource, readCollection, updateResource } = useSuperAdminApi()
 
 const router = useRouter()
 
@@ -396,6 +404,7 @@ const historiques = ref<any[]>([])
 const loisList = ref<any[]>([])
 const decretsList = ref<any[]>([])
 const ordonnancesList = ref<any[]>([])
+const documentsList = ref<any[]>([])
 const selectedActivityInstitution = ref('')
 const selectedActivityStatus = ref('')
 const institutionSearch = ref('')
@@ -512,33 +521,6 @@ const filteredActivityRows = computed(() => {
 const recentActivityRows = computed(() => filteredActivityRows.value.slice(0, 5))
 
 const connectedAgentsCount = computed(() => filteredActivityRows.value.filter((entry) => !!entry.is_online).length)
-
-function exportActivityCSV() {
-  const rows = filteredActivityRows.value
-  const headers = ['Jour', 'Nom', 'Prénom', 'Institution', 'Rôle', 'Email', 'Adresse IP', 'Statut']
-  const csvRows = [
-    headers.join(';'),
-    ...rows.map((r) =>
-      [
-        r.last_login_day || '',
-        r.nom || '',
-        r.prenom || '',
-        r.institution || '',
-        r.role || '',
-        r.email || '',
-        r.last_login_ip || '',
-        r.is_online ? 'Connecté' : 'Hors ligne',
-      ].join(';'),
-    ),
-  ]
-  const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = 'intervenants.csv'
-  a.click()
-  URL.revokeObjectURL(url)
-}
 
 const filteredInstitutions = computed(() => {
   const term = normalizeText(institutionSearch.value)
@@ -657,7 +639,7 @@ function resetForm() {
 }
 
 async function loadData() {
-  const [usersList, institutionsList, rolesList, activityList, historiquesList, loisData, decretsData, ordonnancesData] = await Promise.all([
+  const [usersList, institutionsList, rolesList, activityList, historiquesList, loisData, decretsData, ordonnancesData, documentsData] = await Promise.all([
     readCollection('/users'),
     readCollection('/institutions'),
     readCollection('/roles'),
@@ -666,6 +648,7 @@ async function loadData() {
     readCollection('/lois').catch(() => []),
     readCollection('/decrets').catch(() => []),
     readCollection('/ordonnances').catch(() => []),
+    readCollection('/documents').catch(() => []),
   ])
 
   users.value = usersList
@@ -676,6 +659,30 @@ async function loadData() {
   loisList.value = loisData
   decretsList.value = decretsData
   ordonnancesList.value = ordonnancesData
+  documentsList.value = documentsData
+}
+
+/** Dernier accusé de réception (pièce jointe optionnelle) uploadé par cet utilisateur, s'il y en a un. */
+function getAccuseReceptionDoc(userId: number | null | undefined) {
+  if (!userId) return null
+  return [...documentsList.value]
+    .filter((d: any) => Number(d?.uploaded_by) === Number(userId) && String(d?.name || '').startsWith('ACCUSE_RECEPTION'))
+    .sort((a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0] || null
+}
+
+/** Télécharge un document via fetch authentifié (le endpoint exige un Bearer token). */
+async function downloadActivityDocument(doc: any) {
+  if (!doc?.id) return
+  const token = getToken()
+  if (!token) { error.value = 'Session expirée. Reconnectez-vous pour télécharger le document.'; return }
+  try {
+    const response = await fetch(`${apiBase}/documents/${doc.id}/download?download=1`, { headers: { Authorization: `Bearer ${token}`, Accept: '*/*' } })
+    if (!response.ok) throw new Error(response.status === 403 ? 'Téléchargement refusé.' : 'Téléchargement impossible.')
+    const blob = await response.blob()
+    const objectUrl = URL.createObjectURL(blob)
+    const a = document.createElement('a'); a.href = objectUrl; a.download = doc.name || 'document'; a.click()
+    URL.revokeObjectURL(objectUrl)
+  } catch (err: any) { error.value = err?.message ?? 'Téléchargement impossible.' }
 }
 
 function getInstitutionName(institutionId: number | null | undefined) {
@@ -1097,45 +1104,48 @@ select:focus {
 .secondary-button,
 .danger-button {
   border: 1px solid transparent;
-  border-radius: 10px;
-  padding: 0.58rem 0.82rem;
+  border-radius: 6px;
+  padding: 0.4rem 0.7rem;
   font: inherit;
-  font-weight: 700;
+  font-weight: 600;
+  font-size: 0.85rem;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.15s ease;
 }
 
 .primary-button {
-  background: linear-gradient(135deg, #1f57be, #1849a9);
+  background: #1e40af;
   color: #fff;
-  box-shadow: 0 4px 12px rgba(31, 87, 190, 0.2);
 }
 
 .primary-button:hover {
-  background: linear-gradient(135deg, #174ca6, #143a8f);
-  box-shadow: 0 6px 16px rgba(31, 87, 190, 0.3);
+  background: #1e3a8a;
+}
+
+.primary-button:active {
+  transform: scale(0.98);
 }
 
 .secondary-button {
-  background: #fff;
-  color: #344054;
-  border-color: #d0d5dd;
+  background: #f3f4f6;
+  color: #374151;
+  border-color: #d1d5db;
 }
 
 .secondary-button:hover {
-  background: #f9fafb;
-  border-color: #1849a9;
-  color: #1849a9;
+  background: #e5e7eb;
+  border-color: #9ca3af;
 }
 
 .danger-button {
-  background: #fff1f3;
-  color: #c01048;
-  border-color: #f5b6c9;
+  background: #fef2f2;
+  color: #991b1b;
+  border-color: #fecaca;
 }
 
 .danger-button:hover:not(:disabled) {
-  background: #fce7ed;
+  background: #fee2e2;
+  border-color: #fca5a5;
 }
 
 .danger-button:disabled {
@@ -1285,24 +1295,6 @@ select:focus {
 .activity-select:focus {
   outline: none;
   border-color: rgba(255, 255, 255, 0.65);
-}
-
-.export-btn {
-  background: rgba(255, 255, 255, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.38);
-  border-radius: 10px;
-  color: #ffffff;
-  padding: 0.42rem 0.85rem;
-  font: inherit;
-  font-size: 0.84rem;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background 0.15s;
-}
-
-.export-btn:hover {
-  background: rgba(255, 255, 255, 0.26);
 }
 
 table {

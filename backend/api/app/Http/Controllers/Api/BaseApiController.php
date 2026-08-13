@@ -9,6 +9,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Models\EtapeCircuit;
 use App\Models\HistoriqueEtapeTexte;
+use App\Models\Loi;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Str;
@@ -184,9 +185,65 @@ class BaseApiController extends Controller
 
         $completedCount = $this->getCompletedStepCount($texteType, $texteId);
         $activeStep = $this->getStepAtIndex((int) $circuitId, $completedCount);
-        $activeStepInstitutionId = $activeStep?->institution_id ? (int) $activeStep->institution_id : null;
+        $activeStepInstitutionId = $activeStep ? $this->resolveStepInstitutionId($activeStep, $texteType, $texteId) : null;
 
         return $activeStepInstitutionId !== null && $activeStepInstitutionId === $managedInstitutionId;
+    }
+
+    /**
+     * Résout l'institution responsable d'une étape pour un texte donné.
+     * Comportement standard : institution_id fixe de l'étape.
+     * Comportement dynamique ('ministere_concerne') : institution choisie sur
+     * le texte lui-même (lois.ministere_concerne_id), car le ministère concerné
+     * varie selon le sujet de la proposition de loi plutôt que d'être fixé au
+     * niveau du circuit.
+     */
+    protected function resolveStepInstitutionId(EtapeCircuit $step, string $texteType, int $texteId): ?int
+    {
+        if ($step->institution_source === 'ministere_concerne' && $texteType === 'loi') {
+            $ministereConcerneId = Loi::where('id', $texteId)->value('ministere_concerne_id');
+            return $ministereConcerneId ? (int) $ministereConcerneId : null;
+        }
+
+        return $step->institution_id ? (int) $step->institution_id : null;
+    }
+
+    /**
+     * Autorisation pour renvoyer un texte corrigé après un rejet (retour) :
+     * seule l'institution qui doit corriger peut agir, c'est-à-dire celle de
+     * l'étape précédant l'étape qui a rejeté (ou l'initiateur si le rejet a eu
+     * lieu dès la 1ère étape). Reprend exactement la logique utilisée par
+     * retour() pour choisir le destinataire de la notification.
+     */
+    protected function canSubmitCorrectionForReturn(
+        string $texteType,
+        int $texteId,
+        ?int $circuitId,
+        ?int $initiatorInstitutionId
+    ): bool {
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        $managedInstitutionId = $this->managedInstitutionId();
+        if (! $managedInstitutionId) {
+            return false;
+        }
+
+        $completedCount = $this->getCompletedStepCount($texteType, $texteId);
+
+        if ($completedCount === 0) {
+            return $initiatorInstitutionId !== null && $initiatorInstitutionId === $managedInstitutionId;
+        }
+
+        if (! $circuitId) {
+            return false;
+        }
+
+        $prevStep = $this->getStepAtIndex((int) $circuitId, $completedCount - 1);
+        $prevStepInstitutionId = $prevStep ? $this->resolveStepInstitutionId($prevStep, $texteType, $texteId) : null;
+
+        return $prevStepInstitutionId !== null && $prevStepInstitutionId === $managedInstitutionId;
     }
 
     private function activeStepInstitutionId(string $texteType, int $texteId, int $circuitId): ?int
@@ -194,7 +251,7 @@ class BaseApiController extends Controller
         $steps = EtapeCircuit::query()
             ->where('circuit_id', $circuitId)
             ->orderBy('ordre')
-            ->get(['id', 'institution_id']);
+            ->get(['id', 'institution_id', 'institution_source']);
 
         if ($steps->isEmpty()) {
             return null;
@@ -208,11 +265,11 @@ class BaseApiController extends Controller
 
         $activeIndex = min($completedCount, max($steps->count() - 1, 0));
         $activeStep = $steps->get($activeIndex);
-        if (! $activeStep?->institution_id) {
+        if (! $activeStep) {
             return null;
         }
 
-        return (int) $activeStep->institution_id;
+        return $this->resolveStepInstitutionId($activeStep, $texteType, $texteId);
     }
 
     protected function isSuperRoleId(?int $roleId): bool
@@ -291,7 +348,7 @@ class BaseApiController extends Controller
         $steps = EtapeCircuit::query()
             ->where('circuit_id', $circuitId)
             ->orderBy('ordre')
-            ->get(['id', 'ordre', 'nom', 'institution_id']);
+            ->get(['id', 'ordre', 'nom', 'institution_id', 'institution_source']);
 
         if ($steps->isEmpty()) {
             return;
@@ -299,7 +356,7 @@ class BaseApiController extends Controller
 
         $isFinished        = $completedCount >= $totalSteps;
         $nextStep          = $isFinished ? null : $steps->get($completedCount);
-        $nextInstitutionId = $nextStep?->institution_id ? (int) $nextStep->institution_id : null;
+        $nextInstitutionId = $nextStep ? $this->resolveStepInstitutionId($nextStep, $texteType, $texteId) : null;
 
         // Institution initiatrice (étape 1)
         $firstInstitutionId = $steps->first()?->institution_id

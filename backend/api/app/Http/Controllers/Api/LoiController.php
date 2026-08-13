@@ -39,6 +39,12 @@ class LoiController extends BaseApiController
 
     public function store(Request $request)
     {
+        $user = $this->currentUser();
+        $roleName = $this->normalizeRoleName($user?->role?->nom ?? null);
+        if ($roleName !== '' && str_contains($roleName, 'observateur')) {
+            return $this->errorResponse('Rôle Observateur en lecture seule : création de texte interdite.', 403);
+        }
+
         $data = $request->only((new Loi)->getFillable());
 
         // The UI does not always send a law number at creation time.
@@ -145,9 +151,10 @@ class LoiController extends BaseApiController
                 }
             } else {
                 $prevStep = $this->getStepAtIndex((int) $item->circuit_id, $completedCount - 1);
-                if ($prevStep?->institution_id) {
+                $prevStepInstitutionId = $prevStep ? $this->resolveStepInstitutionId($prevStep, 'loi', $item->id) : null;
+                if ($prevStepInstitutionId) {
                     $this->notifyInstitutionUsers(
-                        (int) $prevStep->institution_id,
+                        $prevStepInstitutionId,
                         'Un texte vous a été retourné pour révision',
                         "La loi « {$item->titre} » a été retournée à l'étape précédente. Motif : {$commentaire}",
                         'loi',
@@ -174,12 +181,13 @@ class LoiController extends BaseApiController
             return $this->errorResponse('Cette action est autorisée uniquement après un rejet (retour).', 409);
         }
 
-        if (! $this->canActOnActiveWorkflowStep(
+        if (! $this->canSubmitCorrectionForReturn(
             'loi',
             (int) $item->id,
-            $item->circuit_id ? (int) $item->circuit_id : null
+            $item->circuit_id ? (int) $item->circuit_id : null,
+            $item->institution_id ? (int) $item->institution_id : null
         )) {
-            return $this->errorResponse('Cette étape n\'est plus active pour votre institution. La loi a déjà avancé dans le circuit. Une nouvelle action ne sera possible qu\'en cas de retour.', 403);
+            return $this->errorResponse('Seule l\'institution qui doit corriger ce texte peut le renvoyer.', 403);
         }
 
         $contenu = $request->input('contenu');
@@ -198,9 +206,10 @@ class LoiController extends BaseApiController
         if ($item->circuit_id) {
             $completedCount = $this->getCompletedStepCount('loi', $item->id);
             $activeStep = $this->getStepAtIndex((int) $item->circuit_id, $completedCount);
-            if ($activeStep?->institution_id) {
+            $activeStepInstitutionId = $activeStep ? $this->resolveStepInstitutionId($activeStep, 'loi', $item->id) : null;
+            if ($activeStepInstitutionId) {
                 $this->notifyInstitutionUsers(
-                    (int) $activeStep->institution_id,
+                    $activeStepInstitutionId,
                     'Un texte corrigé attend votre validation',
                     "L'initiateur a apporté les corrections demandées sur la loi « {$item->titre} ». Le texte est de nouveau prêt pour votre examen.",
                     'loi',

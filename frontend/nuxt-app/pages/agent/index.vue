@@ -17,29 +17,29 @@
         </button>
 
         <!-- Navigation centre -->
-        <nav class="hidden lg:flex items-center gap-5 flex-1 justify-center">
+        <nav class="hidden lg:flex items-center justify-center gap-5 flex-1">
           <!-- Accueil → page publique -->
           <button type="button"
-            class="text-[13px] text-gray-600 hover:text-[#1a3d8f] font-medium transition-colors pb-0.5"
+            class="inline-flex items-center justify-center text-[13px] text-gray-600 hover:text-[#1a3d8f] font-medium transition-colors whitespace-nowrap leading-none"
             @click="navigateTo('/')">
             Accueil
           </button>
           <!-- Tableau de bord = cette page -->
           <button type="button"
-            class="text-[13px] font-medium transition-colors pb-0.5"
-            :class="currentView === 'dossiers' ? 'text-[#1a3d8f] font-bold border-b-2 border-[#1a3d8f]' : 'text-gray-600 hover:text-[#1a3d8f]'"
+            class="inline-flex items-center justify-center text-[13px] font-medium transition-colors whitespace-nowrap leading-none"
+            :class="currentView === 'dossiers' ? 'text-[#1a3d8f] font-bold border-b-2 border-[#1a3d8f] pb-0.5' : 'text-gray-600 hover:text-[#1a3d8f] pb-0.5'"
             @click="currentView = 'dossiers'; selectedKey = null; activeType = 'all'">
             Tableau de bord
           </button>
           <button type="button"
-            class="text-[13px] font-medium transition-colors pb-0.5"
-            :class="currentView === 'documents' ? 'text-[#1a3d8f] font-bold border-b-2 border-[#1a3d8f]' : 'text-gray-600 hover:text-[#1a3d8f]'"
+            class="inline-flex items-center justify-center text-[13px] font-medium transition-colors whitespace-nowrap leading-none"
+            :class="currentView === 'documents' ? 'text-[#1a3d8f] font-bold border-b-2 border-[#1a3d8f] pb-0.5' : 'text-gray-600 hover:text-[#1a3d8f] pb-0.5'"
             @click="currentView = 'documents'">
             Documents
           </button>
           <!-- Bouton En cours : accès rapide aux dossiers actifs avec vue détaillée côte à côte -->
           <button type="button"
-            class="relative text-[13px] font-medium transition-colors pb-0.5 flex items-center gap-1.5"
+            class="relative inline-flex items-center justify-center text-[13px] font-medium transition-colors whitespace-nowrap leading-none gap-1.5 pb-0.5"
             :class="currentView === 'encours' ? 'text-[#1a3d8f] font-bold border-b-2 border-[#1a3d8f]' : 'text-gray-600 hover:text-[#1a3d8f]'"
             @click="currentView = 'encours'">
             En cours
@@ -50,14 +50,10 @@
             </span>
           </button>
           <button type="button"
-            class="text-[13px] font-medium transition-colors pb-0.5"
+            class="inline-flex items-center justify-center text-[13px] font-medium transition-colors whitespace-nowrap leading-none pb-0.5"
             :class="currentView === 'archives' ? 'text-[#1a3d8f] font-bold border-b-2 border-[#1a3d8f]' : 'text-gray-600 hover:text-[#1a3d8f]'"
             @click="currentView = 'archives'">
             Archives
-          </button>
-          <button type="button"
-            class="text-[13px] text-gray-600 hover:text-[#1a3d8f] font-medium transition-colors pb-0.5">
-            Aide
           </button>
         </nav>
 
@@ -121,16 +117,6 @@
             </div>
           </div>
 
-          <!-- Nouveau texte -->
-          <button v-if="!isReadOnlyViewer" type="button"
-            class="flex items-center gap-1.5 bg-[#1d9b5e] hover:bg-[#178050] text-white text-[12px] font-bold px-4 py-1.5 rounded-full transition-all"
-            @click="openInitForm">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
-            </svg>
-            Nouveau texte
-          </button>
-
           <!-- Déconnexion -->
           <button type="button"
             class="flex items-center gap-1.5 border border-gray-300 rounded-full px-3.5 py-1.5 text-[12px] font-semibold text-gray-600 hover:border-red-400 hover:text-red-600 transition-all"
@@ -183,10 +169,6 @@
           :class="currentView === 'archives' ? 'text-[#1a3d8f] font-bold bg-blue-50' : 'text-gray-600 hover:text-[#1a3d8f] hover:bg-gray-50'"
           @click="currentView = 'archives'; showMobileMenu = false">
           Archives
-        </button>
-        <button type="button"
-          class="px-6 py-3.5 text-sm font-medium text-left text-gray-600 hover:text-[#1a3d8f] hover:bg-gray-50 transition-colors">
-          Aide
         </button>
       </nav>
     </div>
@@ -744,9 +726,6 @@
               </svg>
             </div>
             <p class="text-xs font-semibold text-gray-500">Aucun dossier</p>
-            <button v-if="!isReadOnlyViewer" type="button"
-              class="mt-3 text-[11px] font-semibold text-[#1a3d8f] hover:underline"
-              @click="openInitForm">+ Initier un texte</button>
           </div>
 
           <button v-for="text in displayedTexts" :key="text._key" type="button"
@@ -882,16 +861,8 @@
           </template>
 
           <!-- Bouton initier -->
-          <div v-if="!isReadOnlyViewer" class="text-center pt-2">
-            <button type="button"
-              class="inline-flex items-center gap-2 bg-[#1d9b5e] hover:bg-[#178050] text-white text-xs font-bold px-5 py-2.5 rounded-full transition-all"
-              @click="openInitForm">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
-              </svg>
-              Initier un nouveau texte
-            </button>
-          </div>
+          <!-- NOTE: Bouton dupliqué supprimé pour éviter la confusion. 
+               Le bouton principal se trouve dans le header de la page. -->
         </div>
 
         <!-- État vide (type précis sélectionné, aucun texte) -->
@@ -1051,7 +1022,7 @@
             <!-- ── CAS 1 : Texte retourné pour correction (initiateur doit corriger) ── -->
             <div v-if="isReturned && !isReadOnlyViewer"
               class="bg-[#fef9e7] border border-[#e6a817]/50 rounded-2xl px-5 py-4">
-              <div class="flex items-start gap-3 mb-4">
+              <div class="flex items-start gap-3">
                 <span class="text-xl shrink-0">🔒</span>
                 <div>
                   <p class="text-sm font-black text-[#7d5a00]">Ce texte a été retourné pour correction</p>
@@ -1060,17 +1031,6 @@
                   </p>
                 </div>
               </div>
-              <textarea v-model="correctionComment" rows="3"
-                placeholder="Décrivez la correction apportée avant de renvoyer…"
-                class="w-full text-xs border border-[#e6a817]/50 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#e6a817]/30 bg-white resize-none mb-3" />
-              <button type="button"
-                class="flex items-center gap-2 bg-[#e6a817] hover:bg-[#c9921a] text-white text-xs font-black px-5 py-2.5 rounded-xl transition-all disabled:opacity-50"
-                :disabled="submittingCorrection" @click="submitCorrection">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
-                </svg>
-                {{ submittingCorrection ? 'Envoi en cours…' : 'Renvoyer après correction' }}
-              </button>
             </div>
 
             <!-- ── CAS 2 : Étape gelée suite à dépassement de délai de 24h ── -->
@@ -1450,9 +1410,8 @@
               </div>
             </div>
 
-            <!-- ── Texte retourné pour correction ── -->
-            <div v-else-if="isReturned && !isReadOnlyViewer"
-              class="space-y-3">
+            <!-- ── Texte retourné pour correction : institution qui a rejeté (attente) ── -->
+            <div v-else-if="isReturned && !isReadOnlyViewer && isReturnRejector" class="space-y-3">
               <div class="flex items-start gap-3 bg-[#fef9e7] border border-[#e6a817]/40 rounded-2xl px-4 py-4">
                 <span class="text-xl shrink-0">🔒</span>
                 <div>
@@ -1460,15 +1419,101 @@
                   <p class="text-xs text-[#a07210] mt-1 leading-relaxed">
                     Motif : <strong>{{ lastRetourComment || 'Aucun motif précisé.' }}</strong>
                   </p>
+                  <p class="text-xs text-[#a07210] mt-2">
+                    En attente du document corrigé de la part de l'institution précédente.
+                  </p>
                 </div>
               </div>
+
+              <!-- Comparaison de versions — visible uniquement du rejeteur et du correcteur -->
+              <div v-if="showReturnComparison" class="bg-white border border-gray-200 rounded-2xl px-4 py-3 space-y-3">
+                <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider">Comparaison des versions</p>
+                <div v-if="motifRejetDocs.length > 0">
+                  <p class="text-[10px] font-bold text-red-500 uppercase tracking-wide mb-1">Motif du rejet</p>
+                  <div v-for="doc in motifRejetDocs" :key="doc.id" class="flex items-center justify-between gap-2 bg-red-50 border border-red-100 rounded-lg px-2.5 py-1.5 mb-1">
+                    <span class="text-xs text-red-700 truncate">{{ doc.name }}</span>
+                    <button type="button" class="text-[10px] font-bold text-red-600 hover:underline shrink-0" @click="downloadDocument(doc)">Télécharger</button>
+                  </div>
+                </div>
+                <div v-if="originalVersionDocs.length > 0">
+                  <p class="text-[10px] font-bold text-gray-500 uppercase tracking-wide mb-1">Version rejetée</p>
+                  <div v-for="doc in originalVersionDocs" :key="doc.id" class="flex items-center justify-between gap-2 bg-gray-50 border border-gray-100 rounded-lg px-2.5 py-1.5 mb-1">
+                    <span class="text-xs text-gray-700 truncate">{{ doc.name }}</span>
+                    <button type="button" class="text-[10px] font-bold text-[#1a3d8f] hover:underline shrink-0" @click="downloadDocument(doc)">Télécharger</button>
+                  </div>
+                </div>
+                <div v-if="correctedVersionDocs.length > 0">
+                  <p class="text-[10px] font-bold text-green-600 uppercase tracking-wide mb-1">Version corrigée</p>
+                  <div v-for="doc in correctedVersionDocs" :key="doc.id" class="flex items-center justify-between gap-2 bg-green-50 border border-green-100 rounded-lg px-2.5 py-1.5 mb-1">
+                    <span class="text-xs text-green-700 truncate">{{ doc.name }}</span>
+                    <button type="button" class="text-[10px] font-bold text-green-700 hover:underline shrink-0" @click="downloadDocument(doc)">Télécharger</button>
+                  </div>
+                </div>
+                <p v-else class="text-[10px] text-gray-400 italic">Aucune version corrigée envoyée pour le moment.</p>
+              </div>
+            </div>
+
+            <!-- ── Texte retourné pour correction : institution qui doit corriger et renvoyer ── -->
+            <div v-else-if="isReturned && !isReadOnlyViewer && isReturnReceiver" class="space-y-3">
+              <div class="flex items-start gap-3 bg-[#fef9e7] border border-[#e6a817]/40 rounded-2xl px-4 py-4">
+                <span class="text-xl shrink-0">🔒</span>
+                <div>
+                  <p class="text-sm font-black text-[#7d5a00]">Ce texte vous a été retourné pour correction</p>
+                  <p class="text-xs text-[#a07210] mt-1 leading-relaxed">
+                    Motif : <strong>{{ lastRetourComment || 'Aucun motif précisé.' }}</strong>
+                  </p>
+                </div>
+              </div>
+
+              <!-- Comparaison de versions — visible uniquement du rejeteur et du correcteur -->
+              <div v-if="showReturnComparison" class="bg-white border border-gray-200 rounded-2xl px-4 py-3 space-y-3">
+                <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider">Comparaison des versions</p>
+                <div v-if="motifRejetDocs.length > 0">
+                  <p class="text-[10px] font-bold text-red-500 uppercase tracking-wide mb-1">Motif du rejet</p>
+                  <div v-for="doc in motifRejetDocs" :key="doc.id" class="flex items-center justify-between gap-2 bg-red-50 border border-red-100 rounded-lg px-2.5 py-1.5 mb-1">
+                    <span class="text-xs text-red-700 truncate">{{ doc.name }}</span>
+                    <button type="button" class="text-[10px] font-bold text-red-600 hover:underline shrink-0" @click="downloadDocument(doc)">Télécharger</button>
+                  </div>
+                </div>
+                <div v-if="originalVersionDocs.length > 0">
+                  <p class="text-[10px] font-bold text-gray-500 uppercase tracking-wide mb-1">Version rejetée</p>
+                  <div v-for="doc in originalVersionDocs" :key="doc.id" class="flex items-center justify-between gap-2 bg-gray-50 border border-gray-100 rounded-lg px-2.5 py-1.5 mb-1">
+                    <span class="text-xs text-gray-700 truncate">{{ doc.name }}</span>
+                    <button type="button" class="text-[10px] font-bold text-[#1a3d8f] hover:underline shrink-0" @click="downloadDocument(doc)">Télécharger</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Zone d'upload du document corrigé -->
+              <div class="border-2 border-dashed border-[#e6a817]/60 rounded-xl px-3 py-3 text-center cursor-pointer hover:border-[#e6a817] transition-colors"
+                @click="correctionFileInputRef?.click()">
+                <input ref="correctionFileInputRef" type="file" class="hidden" accept=".pdf,.doc,.docx,.odt" @change="onCorrectionFileChange" />
+                <div v-if="!correctionFile" class="space-y-1">
+                  <p class="text-xs text-[#a07210] font-semibold">📎 Cliquer ou glisser le document corrigé</p>
+                  <p class="text-[10px] text-[#a07210]/70">PDF, Word, ODT</p>
+                </div>
+                <div v-else class="flex items-center justify-between gap-2 text-xs text-green-700 px-1">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-lg shrink-0">✓</span>
+                    <span class="font-semibold truncate">{{ correctionFile.name }}</span>
+                    <span class="text-[10px] text-gray-500">{{ (correctionFile.size / 1024).toFixed(0) }} KB</span>
+                  </div>
+                  <button type="button" class="shrink-0 text-red-400 hover:text-red-600" @click.stop="correctionFile = null">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
               <textarea v-model="correctionComment" rows="3"
-                placeholder="Décrivez la correction apportée avant de renvoyer…"
+                placeholder="Décrivez la correction apportée (optionnel)…"
                 class="w-full text-xs border border-[#e6a817]/50 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#e6a817]/30 resize-none" />
+
               <button type="button"
                 class="w-full flex items-center justify-center gap-2 bg-[#e6a817] hover:bg-[#c9921a] text-white text-sm font-black py-3 rounded-xl transition-all disabled:opacity-50"
-                :disabled="submittingCorrection" @click="submitCorrection">
-                {{ submittingCorrection ? 'Envoi en cours…' : 'Renvoyer après correction' }}
+                :disabled="submittingCorrection || !correctionFile" @click="submitCorrectionResend">
+                {{ submittingCorrection ? 'Envoi en cours…' : 'Renvoyer le document corrigé' }}
               </button>
             </div>
 
@@ -1564,17 +1609,63 @@
                   <svg class="w-4 h-4 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                   </svg>
-                  <p class="text-xs font-black text-red-700">Motif du rejet <span class="text-red-500">*</span></p>
+                  <p class="text-xs font-black text-red-700">Document de rejet <span class="text-red-500">*</span></p>
                 </div>
-                <textarea v-model="stepRejectMotif" rows="4" autofocus
-                  placeholder="Précisez clairement le motif du rejet. Ce motif sera envoyé par notification à l'agent responsable de l'étape précédente…"
-                  class="w-full text-xs border border-red-300 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-red-200 bg-white resize-none" />
-                <p class="text-[10px] text-red-600 flex items-center gap-1">
+                <p class="text-[10px] text-red-600 italic">Déposez un document administratif expliquant les motifs du rejet (PDF, Word, ODT)</p>
+                <div class="border-2 border-dashed border-red-300 rounded-xl px-3 py-3 text-center cursor-pointer hover:border-red-500 transition-colors"
+                  @click="rejectionFileInputRef?.click()">
+                  <input ref="rejectionFileInputRef" type="file" class="hidden" accept=".pdf,.doc,.docx,.odt" @change="onRejectionFileChange" />
+                  <div v-if="!rejectionFileMotif" class="space-y-1">
+                    <p class="text-xs text-red-600 font-semibold">📎 Cliquer ou glisser le fichier</p>
+                    <p class="text-[10px] text-red-500">PDF, Word, ODT</p>
+                  </div>
+                  <div v-else class="flex items-center justify-between gap-2 text-xs text-green-700 px-1">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="text-lg shrink-0">✓</span>
+                      <span class="font-semibold truncate">{{ rejectionFileMotif.name }}</span>
+                      <span class="text-[10px] text-gray-500">{{ (rejectionFileMotif.size / 1024).toFixed(0) }} KB</span>
+                    </div>
+                    <button type="button" class="shrink-0 text-red-400 hover:text-red-600" @click.stop="rejectionFileMotif = null">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="text-[10px] text-red-600 flex items-center gap-1">
                   <svg class="w-3 h-3 shrink-0" fill="currentColor" viewBox="0 0 20 20">
                     <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
                   </svg>
-                  Une notification avec ce motif sera envoyée automatiquement.
-                </p>
+                  Ce document sera joint à la notification envoyée à l'initiateur.
+                </div>
+                <textarea v-model="stepRejectMotif" rows="2" placeholder="Commentaire supplémentaire (optionnel)…" class="w-full text-xs border border-red-300 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-red-200 bg-white resize-none"/>
+              </div>
+
+              <!-- Comparaison de versions — visible si ce texte a déjà été rejeté puis corrigé,
+                   uniquement pour les deux institutions concernées (rejeteur / correcteur) -->
+              <div v-if="!showRejectPanel && showReturnComparison" class="bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 space-y-3">
+                <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider">Comparaison des versions</p>
+                <div v-if="motifRejetDocs.length > 0">
+                  <p class="text-[10px] font-bold text-red-500 uppercase tracking-wide mb-1">Motif du rejet</p>
+                  <div v-for="doc in motifRejetDocs" :key="doc.id" class="flex items-center justify-between gap-2 bg-red-50 border border-red-100 rounded-lg px-2.5 py-1.5 mb-1">
+                    <span class="text-xs text-red-700 truncate">{{ doc.name }}</span>
+                    <button type="button" class="text-[10px] font-bold text-red-600 hover:underline shrink-0" @click="downloadDocument(doc)">Télécharger</button>
+                  </div>
+                </div>
+                <div v-if="originalVersionDocs.length > 0">
+                  <p class="text-[10px] font-bold text-gray-500 uppercase tracking-wide mb-1">Version rejetée</p>
+                  <div v-for="doc in originalVersionDocs" :key="doc.id" class="flex items-center justify-between gap-2 bg-white border border-gray-100 rounded-lg px-2.5 py-1.5 mb-1">
+                    <span class="text-xs text-gray-700 truncate">{{ doc.name }}</span>
+                    <button type="button" class="text-[10px] font-bold text-[#1a3d8f] hover:underline shrink-0" @click="downloadDocument(doc)">Télécharger</button>
+                  </div>
+                </div>
+                <div v-if="correctedVersionDocs.length > 0">
+                  <p class="text-[10px] font-bold text-green-600 uppercase tracking-wide mb-1">Version corrigée</p>
+                  <div v-for="doc in correctedVersionDocs" :key="doc.id" class="flex items-center justify-between gap-2 bg-green-50 border border-green-100 rounded-lg px-2.5 py-1.5 mb-1">
+                    <span class="text-xs text-green-700 truncate">{{ doc.name }}</span>
+                    <button type="button" class="text-[10px] font-bold text-green-700 hover:underline shrink-0" @click="downloadDocument(doc)">Télécharger</button>
+                  </div>
+                </div>
               </div>
 
               <!-- Boutons d'action -->
@@ -1592,7 +1683,7 @@
                 <!-- Ouvrir formulaire de rejet -->
                 <button v-if="!showRejectPanel" type="button"
                   class="flex items-center justify-center gap-2 border-2 border-red-300 text-red-600 hover:bg-red-50 text-sm font-black px-5 py-3 rounded-xl transition-all"
-                  @click="showRejectPanel = true; stepRejectMotif = ''">
+                  @click="showRejectPanel = true; rejectionFileMotif = null; stepRejectMotif = ''">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                   </svg>
@@ -1602,7 +1693,7 @@
                 <!-- Confirmer le rejet -->
                 <button v-if="showRejectPanel" type="button"
                   class="flex-1 flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white text-sm font-black py-3 rounded-xl transition-all disabled:opacity-50"
-                  :disabled="submittingStepRetour || !stepRejectMotif.trim()"
+                  :disabled="submittingStepRetour || !rejectionFileMotif"
                   @click="submitStepRetour">
                   {{ submittingStepRetour ? 'Envoi…' : 'Confirmer le rejet' }}
                 </button>
@@ -1610,9 +1701,45 @@
                 <!-- Annuler le rejet -->
                 <button v-if="showRejectPanel" type="button"
                   class="text-sm font-bold text-gray-500 hover:text-gray-700 border border-gray-200 px-4 py-3 rounded-xl hover:bg-gray-50 transition-all"
-                  @click="showRejectPanel = false; stepRejectMotif = ''">
+                  @click="showRejectPanel = false; rejectionFileMotif = null; stepRejectMotif = ''">
                   Annuler
                 </button>
+              </div>
+
+              <!-- Pièce jointe optionnelle (accusé de réception) — indépendante de Valider/Rejeter -->
+              <div v-if="!showRejectPanel" class="pt-1">
+                <button v-if="!showAttachmentPanel" type="button"
+                  class="text-xs font-bold text-gray-500 hover:text-[#1a3d8f] flex items-center gap-1.5"
+                  @click="showAttachmentPanel = true">
+                  📎 Ajouter une pièce jointe (optionnel)
+                </button>
+
+                <div v-else class="bg-gray-50 border border-gray-200 rounded-xl px-3 py-3 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <p class="text-[11px] font-bold text-gray-600">Pièce jointe (accusé de réception, optionnel)</p>
+                    <button type="button" class="text-[11px] text-gray-400 hover:text-gray-600" @click="showAttachmentPanel = false; attachmentFile = null">Annuler</button>
+                  </div>
+                  <div class="border-2 border-dashed border-gray-300 rounded-xl px-3 py-3 text-center cursor-pointer hover:border-[#1a3d8f] transition-colors"
+                    @click="attachmentFileInputRef?.click()">
+                    <input ref="attachmentFileInputRef" type="file" class="hidden" accept=".pdf,.doc,.docx,.odt,.jpg,.jpeg,.png" @change="onAttachmentFileChange" />
+                    <div v-if="!attachmentFile" class="space-y-1">
+                      <p class="text-xs text-gray-500 font-semibold">📎 Cliquer ou glisser un fichier</p>
+                    </div>
+                    <div v-else class="flex items-center justify-between gap-2 text-xs text-green-700 px-1">
+                      <span class="font-semibold truncate">{{ attachmentFile.name }}</span>
+                      <button type="button" class="shrink-0 text-red-400 hover:text-red-600" @click.stop="attachmentFile = null">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                  <button type="button"
+                    class="w-full flex items-center justify-center gap-2 bg-gray-700 hover:bg-gray-800 text-white text-xs font-bold py-2.5 rounded-xl transition-all disabled:opacity-50"
+                    :disabled="submittingAttachment || !attachmentFile" @click="submitOptionalAttachment">
+                    {{ submittingAttachment ? 'Envoi…' : 'Joindre le fichier' }}
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -1786,6 +1913,64 @@
               </select>
             </div>
 
+            <!-- Ministère concerné — uniquement pour les propositions de loi, pilote l'étape 3 du circuit -->
+            <div v-if="initForm.type === 'loi'" class="relative">
+              <label class="block text-[10px] font-black text-gray-500 uppercase tracking-wider mb-1.5">
+                Ministère concerné <span class="text-red-500 ml-0.5">*</span>
+              </label>
+              <button type="button"
+                class="w-full flex items-center justify-between gap-2 border rounded-xl px-3 py-2.5 text-xs text-left transition-all"
+                :class="showMinistereDropdown ? 'border-[#1a3d8f] ring-2 ring-[#1a3d8f]/20' : 'border-gray-200 hover:border-gray-300'"
+                @click.stop="showMinistereDropdown = !showMinistereDropdown">
+                <span class="flex items-center gap-2 min-w-0">
+                  <span v-if="selectedMinistereConcerne" class="w-5 h-5 rounded-md bg-[#1a3d8f]/10 text-[#1a3d8f] text-[9px] font-black flex items-center justify-center shrink-0">
+                    {{ (selectedMinistereConcerne.sigle || selectedMinistereConcerne.nom || '?').slice(0, 2).toUpperCase() }}
+                  </span>
+                  <span class="truncate" :class="selectedMinistereConcerne ? 'text-gray-800 font-semibold' : 'text-gray-400'">
+                    {{ selectedMinistereConcerne
+                      ? (selectedMinistereConcerne.sigle ? selectedMinistereConcerne.sigle + ' — ' : '') + selectedMinistereConcerne.nom
+                      : 'Sélectionner un ministère…' }}
+                  </span>
+                </span>
+                <svg class="w-3.5 h-3.5 text-gray-400 shrink-0 transition-transform duration-200" :class="{ 'rotate-180': showMinistereDropdown }"
+                  fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                </svg>
+              </button>
+
+              <!-- Panneau dépliant : recherche + liste de toutes les institutions -->
+              <div v-if="showMinistereDropdown" @click.stop
+                class="absolute z-20 mt-1.5 w-full bg-white border border-gray-200 rounded-xl shadow-xl overflow-hidden">
+                <div class="p-2 border-b border-gray-100 bg-gray-50">
+                  <div class="relative">
+                    <svg class="absolute left-2.5 top-2 w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0"/>
+                    </svg>
+                    <input v-model="ministereConcerneSearch" type="text" placeholder="Rechercher un ministère…" autofocus
+                      class="w-full pl-8 pr-2 py-1.5 text-xs border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1a3d8f]/20 focus:border-[#1a3d8f] bg-white" />
+                  </div>
+                </div>
+                <div class="max-h-52 overflow-y-auto py-1">
+                  <button v-for="inst in filteredInstitutionsForMinistere" :key="inst.id" type="button"
+                    class="w-full flex items-center gap-2 text-left px-3 py-2 text-xs hover:bg-blue-50 transition-colors"
+                    :class="Number(initForm.ministereConcerneId) === Number(inst.id) ? 'bg-blue-50 text-[#1a3d8f] font-bold' : 'text-gray-700'"
+                    @click="initForm.ministereConcerneId = inst.id; showMinistereDropdown = false; ministereConcerneSearch = ''">
+                    <span class="w-5 h-5 rounded-md bg-[#1a3d8f]/8 text-[#1a3d8f] text-[9px] font-black flex items-center justify-center shrink-0">
+                      {{ (inst.sigle || inst.nom || '?').slice(0, 2).toUpperCase() }}
+                    </span>
+                    <span class="truncate">{{ inst.sigle ? inst.sigle + ' — ' : '' }}{{ inst.nom }}</span>
+                    <svg v-if="Number(initForm.ministereConcerneId) === Number(inst.id)" class="w-3.5 h-3.5 ml-auto text-[#1a3d8f] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                    </svg>
+                  </button>
+                  <p v-if="filteredInstitutionsForMinistere.length === 0" class="text-center text-[11px] text-gray-400 py-3">Aucun résultat.</p>
+                </div>
+              </div>
+              <p class="text-[10px] text-gray-400 mt-1.5 leading-relaxed">
+                Détermine l'institution qui examinera le texte à l'étape « Examen — Ministère concerné » du circuit.
+              </p>
+            </div>
+
             <!-- Observations (optionnel) -->
             <div>
               <label for="init-obs" class="block text-[10px] font-black text-gray-500 uppercase tracking-wider mb-1.5">
@@ -1807,7 +1992,7 @@
                 @click="showInitForm = false; error = ''">
                 Annuler
               </button>
-              <button type="submit" :disabled="submitting || !initForm.titre.trim() || !initForm.file || (isSuperAdminViewer && !initForm.institutionId)"
+              <button type="submit" :disabled="submitting || !initForm.titre.trim() || !initForm.file || (isSuperAdminViewer && !initForm.institutionId) || (initForm.type === 'loi' && !initForm.ministereConcerneId)"
                 class="px-5 py-2 text-xs font-bold bg-[#1a3d8f] hover:bg-[#0f2d6b] text-white rounded-full transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
                 {{ submitting ? 'Création…' : 'Initier le texte' }}
               </button>
@@ -2008,15 +2193,23 @@ const showAdoptionModal = ref(false)
 const adoptedTextTitle  = ref('')
 const showMobileMenu    = ref(false)
 const submitting = ref(false)
-const submittingCorrection = ref(false)
 const submittingStepRetour = ref(false)
 const isDragging = ref(false)
 const fileInputRef = ref<HTMLInputElement | null>(null)
-const correctionComment  = ref('')
 const stepRetourComment  = ref('')   // Commentaire facultatif pour valider
-const stepRejectMotif    = ref('')   // Motif obligatoire pour rejeter
+const stepRejectMotif    = ref('')   // Motif optionnel pour rejeter (commentaire supplémentaire)
+const rejectionFileMotif = ref<File | null>(null)  // Fichier obligatoire pour rejeter
+const rejectionFileInputRef = ref<HTMLInputElement | null>(null)
 const showRejectPanel    = ref(false) // Affiche le formulaire de rejet
 const stepContentEdit    = ref('')
+const correctionFile        = ref<File | null>(null)  // Document corrigé renvoyé après un retour
+const correctionFileInputRef = ref<HTMLInputElement | null>(null)
+const correctionComment     = ref('')
+const submittingCorrection  = ref(false)
+const showAttachmentPanel   = ref(false)  // Zone d'upload "pièce jointe optionnelle" (accusé de réception)
+const attachmentFile        = ref<File | null>(null)
+const attachmentFileInputRef = ref<HTMLInputElement | null>(null)
+const submittingAttachment  = ref(false)
 const selectedRoadmapStep = ref<any | null>(null)
 const textContextMenu = reactive({ visible: false, x: 0, y: 0, title: '', documents: [] as any[] })
 
@@ -2082,17 +2275,79 @@ const circuitTemplates: Record<string, { nom: string; institutionNom: string; in
   ],
 }
 
-const initForm = reactive({ type: 'loi', titre: '', observations: '', file: null as File | null, institutionId: null as number | null })
+const initForm = reactive({ type: 'loi', titre: '', observations: '', file: null as File | null, institutionId: null as number | null, ministereConcerneId: null as number | null })
+const ministereConcerneSearch = ref('')
+const showMinistereDropdown = ref(false)
+const selectedMinistereConcerne = computed(() => institutions.value.find((i: any) => Number(i.id) === Number(initForm.ministereConcerneId)) || null)
+const filteredInstitutionsForMinistere = computed(() => {
+  const q = ministereConcerneSearch.value.trim().toLowerCase()
+  const list = [...institutions.value].sort((a: any, b: any) => String(a.nom || '').localeCompare(String(b.nom || ''), 'fr'))
+  if (!q) return list
+  return list.filter((i: any) => String(i.nom || '').toLowerCase().includes(q) || String(i.sigle || '').toLowerCase().includes(q))
+})
+
+/**
+ * Résout l'institution responsable d'une étape de circuit pour un texte donné.
+ * Reproduit resolveStepInstitutionId() côté backend (BaseApiController) :
+ * institution_id fixe de l'étape, sauf institution_source === 'ministere_concerne'
+ * où l'institution vient du texte lui-même (ministere_concerne_id), car le
+ * ministère concerné varie selon le sujet de la proposition de loi plutôt que
+ * d'être fixé au niveau du circuit.
+ */
+function stepInstitutionIdForText(step: any, text: any): number | null {
+  if (!step) return null
+  if (step.institution_source === 'ministere_concerne') {
+    return text?.ministere_concerne_id ? Number(text.ministere_concerne_id) : null
+  }
+  return step.institution_id ? Number(step.institution_id) : null
+}
+
+/**
+ * Détermine les deux institutions concernées par un rejet ("retour") d'un texte :
+ * celle qui a rejeté (étape active, inchangée par le rejet) et celle qui doit corriger
+ * (étape précédente, ou l'institution initiatrice si le rejet a eu lieu dès la 1ère étape).
+ */
+function retourPartyInstitutionIds(text: any): { rejector: number | null; receiver: number | null } {
+  if (!text?.circuit_id) return { rejector: null, receiver: null }
+  const steps = etapes.value
+    .filter((e: any) => Number(e.circuit_id) === Number(text.circuit_id))
+    .sort((a: any, b: any) => Number(a.ordre) - Number(b.ordre))
+  const completed = completedCountForText(text)
+  const rejectorStep = steps[Math.max(0, completed)]
+  const rejector = stepInstitutionIdForText(rejectorStep, text)
+  const receiver = completed === 0
+    ? (text.institution_id ? Number(text.institution_id) : null)
+    : stepInstitutionIdForText(steps[completed - 1], text)
+  return { rejector, receiver }
+}
+
+/**
+ * Masque le statut "retour" (rejet) pour tout utilisateur qui n'est ni l'institution
+ * ayant rejeté, ni l'institution qui doit corriger : ces textes s'affichent comme "en_cours"
+ * pour tous les autres. Le super admin voit toujours le statut réel.
+ */
+function maskEtatForCurrentUser(text: any): string {
+  const rawEtat = String(text?.etat || '')
+  if (!['retour', 'rejete'].includes(rawEtat.toLowerCase())) return rawEtat
+  if (isSuperAdminViewer.value) return rawEtat
+
+  const uid = userInstitutionId.value
+  if (!uid) return 'en_cours'
+
+  const { rejector, receiver } = retourPartyInstitutionIds(text)
+  return (uid === rejector || uid === receiver) ? rawEtat : 'en_cours'
+}
 
 /**
  * Fusion et normalisation de tous les textes (lois, ordonnances, décrets) en une liste unique.
  * Chaque item reçoit les champs calculés : _model, _key (identifiant unique composé), _typeLabel.
+ * Le statut "retour" est masqué pour les institutions non concernées (cf. maskEtatForCurrentUser).
  * La liste est triée par date de création décroissante (plus récent en premier).
  */
 const allTexts = computed<TextRecord[]>(() => [
-  ...lois.value.map((t: any): TextRecord => ({ ...t, _model: 'loi', _key: `loi-${t.id}`, _typeLabel: 'Loi' })),
-  ...ordonnances.value.map((t: any): TextRecord => ({ ...t, _model: 'ordonnance', _key: `ordonnance-${t.id}`, _typeLabel: 'Ordonnance' })),
-  ...decrets.value.map((t: any): TextRecord => ({ ...t, _model: 'arrete', _key: `arrete-${t.id}`, _typeLabel: 'Arrêté' })),
+  ...lois.value.map((t: any): TextRecord => ({ ...t, etat: maskEtatForCurrentUser(t), _rawEtat: String(t?.etat || ''), _model: 'loi', _key: `loi-${t.id}`, _typeLabel: 'Loi' })),
+  ...ordonnances.value.map((t: any): TextRecord => ({ ...t, etat: maskEtatForCurrentUser(t), _rawEtat: String(t?.etat || ''), _model: 'ordonnance', _key: `ordonnance-${t.id}`, _typeLabel: 'Ordonnance' })),
+  ...decrets.value.map((t: any): TextRecord => ({ ...t, etat: maskEtatForCurrentUser(t), _rawEtat: String(t?.etat || ''), _model: 'arrete', _key: `arrete-${t.id}`, _typeLabel: 'Arrêté' })),
 ].sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')))
 
 // États considérés comme « terminés » — ces textes vont aux archives, pas au tableau de bord
@@ -2108,8 +2363,24 @@ const displayedTexts = computed<TextRecord[]>(() => {
   const q = searchQuery.value.trim().toLowerCase()
   let base: TextRecord[] = activeType.value === 'all' ? allTexts.value : allTexts.value.filter((t: TextRecord) => t._model === activeType.value)
   base = base.filter((t: TextRecord) => !PUBLISHED_STATES.includes(String(t.etat || '').toLowerCase()))
+
   if (!q) return base
-  return base.filter((t: TextRecord) => (t.titre || t.objet || '').toLowerCase().includes(q) || (t.etat || '').toLowerCase().includes(q) || (t._typeLabel || '').toLowerCase().includes(q))
+
+  return base.filter((t: TextRecord) => {
+    const haystacks = [
+      t.titre,
+      t.objet,
+      t.numero_loi,
+      t.numero_ordonnance,
+      t.numero_decret,
+      t.etat,
+      t._typeLabel,
+      t.reference,
+      `${t.titre || ''} ${t.objet || ''}`,
+    ].filter((value: any) => value !== null && value !== undefined)
+
+    return haystacks.some((value: any) => String(value).toLowerCase().includes(q))
+  })
 })
 
 const selectedText = computed<TextRecord | null>(() => selectedKey.value ? allTexts.value.find((t: TextRecord) => t._key === selectedKey.value) ?? null : null)
@@ -2138,10 +2409,16 @@ const institutionName = computed(() => {
 const selectedHistoriques = computed(() => {
   if (!selectedText.value) return []
   const currentType = historyTypeForTextModel(String(selectedText.value._model || '').toLowerCase())
+  // Rejet en cours et masqué pour ce spectateur (cf. maskEtatForCurrentUser) : on cache aussi
+  // les entrées d'historique qui révéleraient le rejet (statut 'rejete' ou 'soumis' après correction).
+  const hideRetourHistory = String(selectedText.value._rawEtat || '').toLowerCase() === 'retour'
+    && String(selectedText.value.etat || '').toLowerCase() !== 'retour'
   return historiques.value
     .filter((h: any) => {
       const historyType = normalizeHistoryType(h?.texte_type ?? h?.text_type)
-      return Number(h?.texte_id ?? h?.text_id) === Number(selectedText.value?.id) && historyType === currentType
+      if (Number(h?.texte_id ?? h?.text_id) !== Number(selectedText.value?.id) || historyType !== currentType) return false
+      if (hideRetourHistory && ['rejete', 'soumis'].includes(String(h?.statut || '').toLowerCase())) return false
+      return true
     })
     .sort((a: any, b: any) => new Date(a?.created_at ?? 0).getTime() - new Date(b?.created_at ?? 0).getTime())
 })
@@ -2238,7 +2515,8 @@ const pendingActionTextsForUser = computed(() => {
   return allTexts.value.filter((text: any) => {
     if (String(text?.etat || '').toLowerCase() === 'publie') return false
     const activeStep = activeStepForText(text)
-    return activeStep?.institution_id && Number(activeStep.institution_id) === userInstitutionId.value
+    const activeStepInstitutionId = stepInstitutionIdForText(activeStep, text)
+    return activeStepInstitutionId !== null && activeStepInstitutionId === userInstitutionId.value
   })
 })
 
@@ -2294,7 +2572,44 @@ const lastRetourComment = computed(() => {
   return typeof comment === 'string' && comment.trim() !== '' ? comment.trim() : ''
 })
 
+/**
+ * Institution qui a rejeté le texte sélectionné (étape active, inchangée par le rejet).
+ * Seule cette institution et isReturnReceiver peuvent voir le détail du retour (cf. maskEtatForCurrentUser).
+ */
+const isReturnRejector = computed(() => {
+  if (!selectedText.value) return false
+  const { rejector } = retourPartyInstitutionIds(selectedText.value)
+  return !!rejector && rejector === userInstitutionId.value
+})
+
+/** Institution qui doit corriger et renvoyer le texte sélectionné (étape précédente, ou initiateur). */
+const isReturnReceiver = computed(() => {
+  if (!selectedText.value) return false
+  const { receiver } = retourPartyInstitutionIds(selectedText.value)
+  return !!receiver && receiver === userInstitutionId.value
+})
+
 const selectedDocuments = computed(() => selectedText.value ? documentsForText(selectedText.value) : [])
+
+/** Documents portant le motif du rejet (préfixe MOTIF_REJET), liés au dernier rejet. */
+const motifRejetDocs = computed(() => selectedDocuments.value.filter((d: any) => String(d?.name || '').startsWith('MOTIF_REJET')))
+
+/** Version corrigée déjà renvoyée par l'institution correctrice (préfixe VERSION_CORRIGEE), s'il y en a une. */
+const correctedVersionDocs = computed(() => selectedDocuments.value.filter((d: any) => String(d?.name || '').startsWith('VERSION_CORRIGEE')))
+
+/** Version du document telle qu'elle était au moment du rejet (hors motif et hors version corrigée). */
+const originalVersionDocs = computed(() => {
+  const cutoff = lastRetourEntry.value?.created_at ? new Date(lastRetourEntry.value.created_at).getTime() : null
+  return selectedDocuments.value.filter((d: any) => {
+    const name = String(d?.name || '')
+    if (name.startsWith('MOTIF_REJET') || name.startsWith('VERSION_CORRIGEE')) return false
+    if (cutoff === null) return true
+    return new Date(d?.created_at ?? 0).getTime() <= cutoff
+  })
+})
+
+/** Affiche la comparaison de versions uniquement aux deux institutions concernées par un rejet en cours. */
+const showReturnComparison = computed(() => (isReturnRejector.value || isReturnReceiver.value) && !!lastRetourEntry.value)
 
 const allDocumentsWithContext = computed(() => {
   return documents.value.map((doc: any) => {
@@ -2515,10 +2830,11 @@ const freezeCountdown = computed(() => {
 })
 const userInstitutionId = computed(() => Number((user.value as any)?.institution_id ?? 0))
 const currentUserRoleName = computed(() => String((user.value as any)?.role_nom ?? '').toLowerCase())
+const isObservateurRole = computed(() => currentUserRoleName.value.includes('observateur'))
 // isSuperAdminViewer : conservé pour la navigation retour vers /super-admin
 const isSuperAdminViewer = computed(() => !!(user.value as any)?.is_supra_admin)
-// isReadOnlyViewer : admin d'entité → lecture seule sur la page agent (pas d'actions)
-const isReadOnlyViewer = computed(() => !!(user.value as any)?.is_entity_admin)
+// isReadOnlyViewer : admin d'entité ou observateur → lecture seule sur la page agent (pas d'actions)
+const isReadOnlyViewer = computed(() => !!(user.value as any)?.is_entity_admin || isObservateurRole.value)
 const backPortalPath = computed(() => isSuperAdminViewer.value ? '/super-admin' : isReadOnlyViewer.value ? '/ministere' : '/')
 const backPortalLabel = computed(() => isSuperAdminViewer.value ? 'Super admin' : isReadOnlyViewer.value ? 'Espace ministère' : 'Accueil')
 
@@ -2603,13 +2919,21 @@ const circuitSteps = computed<RoadmapStep[]>(() => {
       const completedCount = validatedStepIds.size
       const allDone = completedCount >= dbSteps.length
       return dbSteps.map((e: any, i: number): RoadmapStep => {
-        const inst = institutions.value.find((ins: any) => Number(ins.id) === Number(e.institution_id))
+        const resolvedInstitutionId = stepInstitutionIdForText(e, selectedText.value)
+        const inst = institutions.value.find((ins: any) => Number(ins.id) === Number(resolvedInstitutionId))
         const status: RoadmapStepStatus = allDone || i < completedCount
           ? 'done'
           : i === completedCount
             ? 'active'
             : 'pending'
-        return { ordre: e.ordre, nom: e.nom ?? `Étape ${e.ordre}`, institutionNom: inst?.nom ?? '—', institutionId: e.institution_id ? Number(e.institution_id) : null, etapeCircuitId: e.id ? Number(e.id) : null, status, hasAlert: e.peut_retourner !== false, alertLevel: 'attention' }
+        return {
+          ordre: e.ordre,
+          nom: e.nom ?? `Étape ${e.ordre}`,
+          institutionNom: inst?.nom ?? (e.institution_source === 'ministere_concerne' ? 'Ministère concerné (non désigné)' : '—'),
+          institutionId: resolvedInstitutionId,
+          etapeCircuitId: e.id ? Number(e.id) : null,
+          status, hasAlert: e.peut_retourner !== false, alertLevel: 'attention',
+        }
       })
     }
   }
@@ -2739,7 +3063,7 @@ function openTextContextMenu(event: MouseEvent, text: any) {
   textContextMenu.title = text?.titre || text?.objet || 'Texte sélectionné'
   textContextMenu.documents = documentsForText(text).filter((doc: any) => !!doc?.file_path)
 }
-function handleGlobalClick() { if (textContextMenu.visible) closeTextContextMenu() }
+function handleGlobalClick() { if (textContextMenu.visible) closeTextContextMenu(); if (showMinistereDropdown.value) showMinistereDropdown.value = false }
 
 async function handleLogout() {
   logout()
@@ -2858,8 +3182,17 @@ function unauthorizedStepHint(step: any): string {
   return 'Vous n\'avez pas les droits nécessaires pour agir sur cette étape.'
 }
 
-function openInitForm() { initForm.type = selectedLaunchType.value; initForm.titre = ''; initForm.observations = ''; initForm.file = null; initForm.institutionId = null; showInitForm.value = true }
+function openInitForm() {
+  if (isReadOnlyViewer.value || isObservateurRole.value) {
+    error.value = 'Rôle Observateur : vous êtes en lecture seule et ne pouvez pas initier un texte.'
+    return
+  }
+  initForm.type = selectedLaunchType.value; initForm.titre = ''; initForm.observations = ''; initForm.file = null; initForm.institutionId = null; initForm.ministereConcerneId = null
+  ministereConcerneSearch.value = ''; showMinistereDropdown.value = false
+  showInitForm.value = true
+}
 function onFileChange(event: Event) { initForm.file = (event.target as HTMLInputElement).files?.[0] ?? null }
+function onRejectionFileChange(event: Event) { rejectionFileMotif.value = (event.target as HTMLInputElement).files?.[0] ?? null }
 function onFileDrop(event: DragEvent) { isDragging.value = false; initForm.file = event.dataTransfer?.files?.[0] ?? null }
 
 /**
@@ -2876,6 +3209,7 @@ async function submitNewText() {
   if (!initForm.titre.trim()) { error.value = 'Le titre est obligatoire.'; return }
   if (!initForm.file) { error.value = 'Un document est obligatoire pour initier un texte.'; return }
   if (isSuperAdminViewer.value && !initForm.institutionId) { error.value = 'Sélectionnez l\'institution initiatrice.'; return }
+  if (initForm.type === 'loi' && !initForm.ministereConcerneId) { error.value = 'Sélectionnez le ministère concerné par cette proposition de loi.'; return }
   submitting.value = true
   try {
     const endpoint = initForm.type === 'loi' ? '/lois' : initForm.type === 'ordonnance' ? '/ordonnances' : '/decrets'
@@ -2883,6 +3217,7 @@ async function submitNewText() {
     if (['arrete','decret','ordonnance'].includes(initForm.type)) { payload.objet = initForm.titre.trim() } else { payload.titre = initForm.titre.trim() }
     payload.contenu = initForm.observations.trim() || initForm.titre.trim()
     if (isSuperAdminViewer.value && initForm.institutionId) { payload.institution_id = initForm.institutionId }
+    if (initForm.type === 'loi' && initForm.ministereConcerneId) { payload.ministere_concerne_id = initForm.ministereConcerneId }
     const createdResponse = await createResource(endpoint, payload)
     const created = createdResponse?.data ?? createdResponse
     if (initForm.file && created?.id) {
@@ -2920,23 +3255,76 @@ async function markAllNotificationsRead() {
 
 function endpointForModel(model: string) { if (model === 'loi') return '/lois'; if (model === 'ordonnance') return '/ordonnances'; return '/decrets' }
 
+function textTypeClassForSelected(model: string) {
+  if (model === 'loi') return 'App\\Models\\Loi'
+  if (model === 'ordonnance') return 'App\\Models\\Ordonnance'
+  return 'App\\Models\\Decret'
+}
+
+function onCorrectionFileChange(event: Event) { correctionFile.value = (event.target as HTMLInputElement).files?.[0] ?? null }
+
 /**
- * Soumet la correction après un rejet (retour) par un validateur.
- * Appelle l'endpoint /corriger-renvoyer du texte sélectionné.
- * Un commentaire expliquant la correction est obligatoire.
- * Recharge les données et restaure la sélection du texte après succès.
+ * Soumet le document corrigé après un rejet (retour), côté institution correctrice
+ * (l'étape précédant celle qui a rejeté). Upload le fichier taggé "VERSION_CORRIGEE - "
+ * puis appelle /corriger-renvoyer, ce qui repasse l'état à 'en_cours' et redonne la main
+ * (valider/rejeter) à l'institution qui avait rejeté.
  */
-async function submitCorrection() {
-  if (!selectedText.value) return
-  const commentaire = correctionComment.value.trim()
-  if (!commentaire) { error.value = 'Merci de renseigner la correction apportée avant renvoi.'; return }
+async function submitCorrectionResend() {
+  if (!selectedText.value || !selectedRoadmapStep.value) return
+  if (!correctionFile.value) { error.value = 'Veuillez joindre le document corrigé avant de renvoyer.'; return }
+
   submittingCorrection.value = true; error.value = ''; feedback.value = ''
   try {
-    await createResource(`${endpointForModel(selectedText.value._model)}/${selectedText.value.id}/corriger-renvoyer`, { commentaire, contenu: commentaire })
-    correctionComment.value = ''; feedback.value = 'Votre correction a bien été transmise. Le validateur en sera informé.'
+    const token = getToken()
+    const formData = new FormData()
+    formData.append('text_type', textTypeClassForSelected(selectedText.value._model))
+    formData.append('text_id', String(selectedText.value.id))
+    formData.append('name', `VERSION_CORRIGEE - ${correctionFile.value.name}`)
+    formData.append('file', correctionFile.value)
+    if (selectedRoadmapStep.value.etapeCircuitId) formData.append('text_step_id', String(selectedRoadmapStep.value.etapeCircuitId))
+
+    const uploadRes = await fetch(`${apiBase}/documents`, { method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {}, body: formData })
+    if (!uploadRes.ok) throw new Error('Impossible d\'envoyer le document corrigé.')
+
+    await createResource(`${endpointForModel(selectedText.value._model)}/${selectedText.value.id}/corriger-renvoyer`, {
+      commentaire: correctionComment.value.trim() || 'Texte corrigé et renvoyé.',
+      etape_circuit_id: selectedRoadmapStep.value.etapeCircuitId ?? undefined,
+    })
+
+    feedback.value = 'Document corrigé envoyé. L\'institution qui a rejeté le texte va pouvoir le revoir.'
+    correctionFile.value = null; correctionComment.value = ''
     const currentKey = selectedKey.value; await loadData(); if (currentKey) selectedKey.value = currentKey
   } catch (err: any) { error.value = err?.message ?? 'Impossible de renvoyer la correction.' }
   finally { submittingCorrection.value = false }
+}
+
+function onAttachmentFileChange(event: Event) { attachmentFile.value = (event.target as HTMLInputElement).files?.[0] ?? null }
+
+/**
+ * Ajoute une pièce jointe optionnelle (accusé de réception) à l'étape active, sans effet
+ * sur l'état du texte ni sur l'historique — indépendant de Valider/Rejeter. Taggée
+ * "ACCUSE_RECEPTION - " pour être repérable côté super admin.
+ */
+async function submitOptionalAttachment() {
+  if (!selectedText.value || !attachmentFile.value) return
+  submittingAttachment.value = true; error.value = ''; feedback.value = ''
+  try {
+    const token = getToken()
+    const formData = new FormData()
+    formData.append('text_type', textTypeClassForSelected(selectedText.value._model))
+    formData.append('text_id', String(selectedText.value.id))
+    formData.append('name', `ACCUSE_RECEPTION - ${attachmentFile.value.name}`)
+    formData.append('file', attachmentFile.value)
+    if (selectedRoadmapStep.value?.etapeCircuitId) formData.append('text_step_id', String(selectedRoadmapStep.value.etapeCircuitId))
+
+    const res = await fetch(`${apiBase}/documents`, { method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {}, body: formData })
+    if (!res.ok) throw new Error('Impossible de joindre ce fichier.')
+
+    feedback.value = 'Pièce jointe ajoutée avec succès.'
+    attachmentFile.value = null; showAttachmentPanel.value = false
+    const currentKey = selectedKey.value; await loadData(); if (currentKey) selectedKey.value = currentKey
+  } catch (err: any) { error.value = err?.message ?? 'Impossible de joindre ce fichier.' }
+  finally { submittingAttachment.value = false }
 }
 
 async function deleteSelectedText() {
@@ -2953,22 +3341,47 @@ async function deleteSelectedText() {
 /**
  * Soumet un rejet (retour) sur l'étape active du circuit pour le texte sélectionné.
  * Vérifie d'abord les droits de l'utilisateur sur cette étape via canModifyStep().
- * Le motif de rejet est obligatoire et sera enregistré dans l'historique.
- * L'état du texte passe à 'retour' et une notification est envoyée à l'initiateur.
+ * Le document de motif est obligatoire et sera attaché à la notification envoyée à l'initiateur.
+ * L'état du texte passe à 'retour' et une notification est envoyée avec le document en pièce jointe.
  */
 async function submitStepRetour() {
   if (!selectedText.value || !selectedRoadmapStep.value) return
   if (!canModifyStep(selectedRoadmapStep.value)) { error.value = `Vous n'êtes pas habilité à modifier cette étape.`; return }
-  const motif = stepRejectMotif.value.trim()
-  if (!motif) { error.value = `Le motif du rejet est obligatoire.`; return }
+  if (!rejectionFileMotif.value) { error.value = `Veuillez fournir un document de motif de rejet.`; return }
+  
   submittingStepRetour.value = true; error.value = ''; feedback.value = ''
   try {
+    // Étape 1 : Uploader le document de rejet
+    let documentId: number | null = null
+    const token = getToken()
+    if (token && rejectionFileMotif.value) {
+      const formData = new FormData()
+      const typeClass = selectedText.value._model === 'loi' ? 'App\\Models\\Loi' : selectedText.value._model === 'ordonnance' ? 'App\\Models\\Ordonnance' : 'App\\Models\\Decret'
+      formData.append('text_type', typeClass)
+      formData.append('text_id', String(selectedText.value.id))
+      formData.append('name', `MOTIF_REJET - ${rejectionFileMotif.value.name}`)
+      formData.append('file', rejectionFileMotif.value)
+      
+      const uploadRes = await fetch(`${apiBase}/documents`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: formData })
+      if (uploadRes.ok) {
+        const docData = await uploadRes.json()
+        documentId = docData?.data?.id ?? null
+      }
+    }
+    
+    // Étape 2 : Enregistrer le rejet avec le document et le commentaire optionnel
+    const payload: Record<string, any> = { 
+      etape_circuit_id: selectedRoadmapStep.value.etapeCircuitId ?? undefined,
+      commentaire: stepRejectMotif.value.trim() || `Voir le document joint pour les motifs du rejet.`
+    }
+    if (documentId) payload.motif_document_id = documentId
+    
     await createResource(
       `${endpointForModel(selectedText.value._model)}/${selectedText.value.id}/retour`,
-      { commentaire: motif, etape_circuit_id: selectedRoadmapStep.value.etapeCircuitId ?? undefined }
+      payload
     )
-    feedback.value = `Retour enregistré. L'initiateur va recevoir une notification pour corriger et renvoyer le texte.`
-    stepRejectMotif.value = ''; stepRetourComment.value = ''; showRejectPanel.value = false
+    feedback.value = `Rejet enregistré. L'initiateur va recevoir une notification avec le document de motif pour corriger et renvoyer le texte.`
+    rejectionFileMotif.value = null; stepRejectMotif.value = ''; stepRetourComment.value = ''; showRejectPanel.value = false
     const currentKey = selectedKey.value; await loadData(); if (currentKey) selectedKey.value = currentKey
   } catch (err: any) { error.value = err?.message ?? `Impossible d'appliquer le rejet.` }
   finally { submittingStepRetour.value = false }
@@ -3032,7 +3445,8 @@ async function loadData() {
  */
 onMounted(async () => {
   await loadData()
-  if (allTexts.value.length > 0) selectText(allTexts.value[0])
+  selectedKey.value = null
+  selectedRoadmapStep.value = null
   window.addEventListener('click', handleGlobalClick)
   window.addEventListener('keydown', handleGlobalEscape)
   notificationsRefreshHandle = setInterval(() => {

@@ -104,27 +104,26 @@ class DocumentController extends BaseApiController
         }
 
         if (! $this->isSuperAdmin()) {
-            if (! $this->canAccessInstitutionId($textModel->institution_id ? (int) $textModel->institution_id : null)) {
-                return $this->errorResponse('Accès refusé : vous ne pouvez attacher un document qu\'aux textes de votre institution.', 403);
-            }
+            $workflowType = $this->workflowTextTypeFromInput($textType);
+            $circuitId = $textModel->circuit_id ? (int) $textModel->circuit_id : null;
 
-            $currentUser = $this->currentUser();
-            $currentUser?->loadMissing('role:id,nom');
-            $roleName = $this->normalizeRoleName($currentUser?->role?->nom);
+            // Trois profils légitimes peuvent joindre un document à un texte :
+            // (a) l'institution propriétaire du texte, (b) l'institution de l'étape
+            // active courante (motif de rejet, accusé de réception...), (c) l'institution
+            // qui doit renvoyer une correction pendant un retour.
+            $canAsOwner = $this->canAccessInstitutionId($textModel->institution_id ? (int) $textModel->institution_id : null);
+            $canAsActiveStep = $workflowType !== ''
+                && $this->canActOnActiveWorkflowStep($workflowType, $textId, $circuitId);
+            $canAsCorrector = $workflowType !== ''
+                && $this->canSubmitCorrectionForReturn(
+                    $workflowType,
+                    $textId,
+                    $circuitId,
+                    $textModel->institution_id ? (int) $textModel->institution_id : null
+                );
 
-            $isInitiator = str_contains($roleName, 'initiat');
-            if (! $isInitiator) {
-                $workflowType = $this->workflowTextTypeFromInput($textType);
-                $canAct = $workflowType !== ''
-                    && $this->canActOnActiveWorkflowStep(
-                        $workflowType,
-                        $textId,
-                        $textModel->circuit_id ? (int) $textModel->circuit_id : null
-                    );
-
-                if (! $canAct) {
-                    return $this->errorResponse('Accès refusé : seul l\'initiateur ou le signataire de l\'étape active peut ajouter un fichier.', 403);
-                }
+            if (! ($canAsOwner || $canAsActiveStep || $canAsCorrector)) {
+                return $this->errorResponse('Accès refusé : vous ne pouvez pas attacher de document à ce texte.', 403);
             }
         }
 

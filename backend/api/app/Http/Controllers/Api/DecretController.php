@@ -39,6 +39,12 @@ class DecretController extends BaseApiController
 
     public function store(Request $request)
     {
+        $user = $this->currentUser();
+        $roleName = $this->normalizeRoleName($user?->role?->nom ?? null);
+        if ($roleName !== '' && str_contains($roleName, 'observateur')) {
+            return $this->errorResponse('Rôle Observateur en lecture seule : création de texte interdite.', 403);
+        }
+
         $data = $request->only((new Decret)->getFillable());
 
         // The UI does not always send an arrete number at creation time.
@@ -173,12 +179,13 @@ class DecretController extends BaseApiController
             return $this->errorResponse('Cette action est autorisée uniquement après un rejet (retour).', 409);
         }
 
-        if (! $this->canActOnActiveWorkflowStep(
+        if (! $this->canSubmitCorrectionForReturn(
             'decret',
             (int) $item->id,
-            $item->circuit_id ? (int) $item->circuit_id : null
+            $item->circuit_id ? (int) $item->circuit_id : null,
+            $item->institution_id ? (int) $item->institution_id : null
         )) {
-            return $this->errorResponse('Cette étape n\'est plus active pour votre institution. L\'arrêté a déjà avancé dans le circuit. Une nouvelle action ne sera possible qu\'en cas de retour.', 403);
+            return $this->errorResponse('Seule l\'institution qui doit corriger ce texte peut le renvoyer.', 403);
         }
 
         $contenu = $request->input('contenu');

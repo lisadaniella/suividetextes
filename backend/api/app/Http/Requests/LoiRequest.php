@@ -23,6 +23,7 @@ class LoiRequest extends FormRequest
             'contenu' => 'nullable|string',
             'date_publication' => 'nullable|date',
             'institution_id' => 'nullable|exists:institutions,id',
+            'ministere_concerne_id' => 'nullable|exists:institutions,id',
             'circuit_id' => 'nullable|exists:circuits,id',
             'etat' => 'nullable|string|max:50',
         ];
@@ -47,6 +48,7 @@ class LoiRequest extends FormRequest
             'titre' => 'titre',
             'contenu' => 'contenu',
             'institution_id' => 'institution',
+            'ministere_concerne_id' => 'ministère concerné',
             'circuit_id' => 'circuit',
             'date_publication' => 'date de publication',
             'etat' => 'état',

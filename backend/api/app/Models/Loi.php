@@ -15,6 +15,7 @@ class Loi extends Model
         'contenu',
         'date_publication',
         'institution_id',
+        'ministere_concerne_id',
         'circuit_id',
         'etat',
     ];
@@ -25,6 +26,14 @@ class Loi extends Model
     public function institution()
     {
         return $this->belongsTo(Institution::class);
+    }
+
+    /**
+     * Ministère concerné par le sujet de la proposition de loi (étape "Examen — Ministère concerné")
+     */
+    public function ministereConcerne()
+    {
+        return $this->belongsTo(Institution::class, 'ministere_concerne_id');
     }
 
     /**

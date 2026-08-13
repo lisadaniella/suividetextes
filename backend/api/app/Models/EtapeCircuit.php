@@ -17,6 +17,7 @@ class EtapeCircuit extends Model
         'nom',
         'description',
         'institution_id',
+        'institution_source',
         'obligatoire',
         'peut_retourner',
     ];
