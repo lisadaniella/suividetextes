@@ -7,6 +7,7 @@ use App\Models\EtapeCircuit;
 use App\Models\HistoriqueEtapeTexte;
 use App\Http\Requests\DecretRequest as Request;
 use Illuminate\Http\Request as HttpRequest;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class DecretController extends BaseApiController
@@ -82,32 +83,37 @@ class DecretController extends BaseApiController
             return $this->errorResponse('Aucun circuit actif pour le type arrêté.', 422);
         }
 
-        $item = Decret::create($data);
+        return DB::transaction(function () use ($data, $request) {
+            $item = Decret::create($data);
 
-        // Auto-valider l'étape d'initiation (étape 1) dès la création du texte,
-        // afin que le circuit passe immédiatement à l'étape 2 (institution suivante).
-        if ($item->circuit_id) {
-            $firstStep = EtapeCircuit::where('circuit_id', $item->circuit_id)
-                ->orderBy('ordre')
-                ->first();
-            if ($firstStep) {
-                HistoriqueEtapeTexte::create([
-                    'texte_type'       => 'decret',
-                    'texte_id'         => $item->id,
-                    'etape_circuit_id' => $firstStep->id,
-                    'statut'           => 'valide',
-                    'commentaire'      => 'Texte initié.',
-                    'user_id'          => auth()->id(),
-                ]);
-                $totalSteps = $this->getTotalSteps((int) $item->circuit_id);
-                $this->notifyCircuitProgress(
-                    (int) $item->circuit_id, 'decret', $item->id,
-                    $item->objet ?? 'Sans titre', 1, $totalSteps
-                );
+            // Auto-valider l'étape d'initiation (étape 1) dès la création du texte,
+            // afin que le circuit passe immédiatement à l'étape 2 (institution suivante).
+            if ($item->circuit_id) {
+                $firstStep = EtapeCircuit::where('circuit_id', $item->circuit_id)
+                    ->orderBy('ordre')
+                    ->first();
+                if ($firstStep) {
+                    HistoriqueEtapeTexte::create([
+                        'texte_type'       => 'decret',
+                        'texte_id'         => $item->id,
+                        'etape_circuit_id' => $firstStep->id,
+                        'statut'           => 'valide',
+                        'commentaire'      => 'Texte initié.',
+                        'user_id'          => auth()->id(),
+                    ]);
+
+                    $this->attachInitiationDocuments($request, 'App\\Models\\Decret', (int) $item->id, (int) $firstStep->id);
+
+                    $totalSteps = $this->getTotalSteps((int) $item->circuit_id);
+                    $this->notifyCircuitProgress(
+                        (int) $item->circuit_id, 'decret', $item->id,
+                        $item->objet ?? 'Sans titre', 1, $totalSteps
+                    );
+                }
             }
-        }
 
-        return $this->successResponse($item, 201);
+            return $this->successResponse($item, 201);
+        });
     }
 
     public function retour(HttpRequest $request, $id)
@@ -232,6 +238,10 @@ class DecretController extends BaseApiController
             return $this->errorResponse('Ce texte a déjà été adopté au Journal Officiel. Le circuit est terminé, aucune action supplémentaire n\'est possible.', 409);
         }
 
+        if (in_array($item->etat, ['en_attente_adoption', 'non_adopte'], true)) {
+            return $this->errorResponse('Toutes les étapes de ce texte ont déjà été validées. Il est en attente de la décision finale d\'adoption.', 409);
+        }
+
         if (! $this->canActOnActiveWorkflowStep(
             'decret',
             (int) $item->id,
@@ -272,8 +282,7 @@ class DecretController extends BaseApiController
         $completedCount++;
 
         if ($totalSteps > 0 && $completedCount >= $totalSteps) {
-            $item->etat = 'publie';
-            $item->date_publication = now()->toDateString();
+            $item->etat = 'en_attente_adoption';
         } elseif ($item->etat !== 'en_cours') {
             $item->etat = 'en_cours';
         }
@@ -288,10 +297,86 @@ class DecretController extends BaseApiController
         }
 
         $message = ($totalSteps > 0 && $completedCount >= $totalSteps)
-            ? 'Texte adopté au Journal Officiel. Le circuit est complet et le dossier est versé aux archives.'
+            ? 'Toutes les étapes ont été validées. Le texte est en attente de la décision finale d\'adoption.'
             : 'Étape validée. Le texte avance au prochain jalon.';
 
         return $this->successResponse(['message' => $message, 'data' => $item]);
+    }
+
+    /**
+     * Publication définitive au Journal Officiel, après décision finale du
+     * gouvernement. Réservé au super-admin, uniquement depuis l'état
+     * 'en_attente_adoption' (toutes les étapes du circuit validées).
+     */
+    public function publier($id)
+    {
+        if (! $this->isSuperAdmin()) {
+            return $this->errorResponse('Seul un super administrateur peut publier ce texte.', 403);
+        }
+
+        $item = Decret::find($id);
+        if (! $item) {
+            return $this->errorResponse('Arrêté introuvable.', 404);
+        }
+
+        if ($item->etat !== 'en_attente_adoption') {
+            return $this->errorResponse('Ce texte n\'est pas en attente de décision finale d\'adoption.', 409);
+        }
+
+        $item->etat = 'publie';
+        $item->date_publication = now()->toDateString();
+        $item->save();
+
+        if ($item->institution_id) {
+            $this->notifyInstitutionUsers(
+                (int) $item->institution_id,
+                'Votre texte a été publié',
+                "L'arrêté « {$item->objet} » a été officiellement publié au Journal Officiel.",
+                'decret',
+                $item->id
+            );
+        }
+
+        return $this->successResponse(['message' => 'Texte publié au Journal Officiel.', 'data' => $item]);
+    }
+
+    /**
+     * Marque un texte comme définitivement non adopté après décision du
+     * gouvernement, alors même que toutes les étapes du circuit ont été
+     * validées. Réservé au super-admin, uniquement depuis l'état
+     * 'en_attente_adoption'.
+     */
+    public function marquerNonAdopte(HttpRequest $request, $id)
+    {
+        if (! $this->isSuperAdmin()) {
+            return $this->errorResponse('Seul un super administrateur peut marquer ce texte comme non adopté.', 403);
+        }
+
+        $item = Decret::find($id);
+        if (! $item) {
+            return $this->errorResponse('Arrêté introuvable.', 404);
+        }
+
+        if ($item->etat !== 'en_attente_adoption') {
+            return $this->errorResponse('Ce texte n\'est pas en attente de décision finale d\'adoption.', 409);
+        }
+
+        $item->etat = 'non_adopte';
+        $item->save();
+
+        $commentaire = trim((string) $request->input('commentaire', ''));
+        if ($item->institution_id) {
+            $motif = $commentaire !== '' ? " Motif : {$commentaire}" : '';
+            $this->notifyInstitutionUsers(
+                (int) $item->institution_id,
+                'Votre texte n\'a pas été adopté',
+                "L'arrêté « {$item->objet} » a franchi toutes les étapes du circuit mais n'a pas été adopté par le gouvernement.{$motif}",
+                'decret',
+                $item->id
+            );
+        }
+
+        return $this->successResponse(['message' => 'Texte marqué comme non adopté.', 'data' => $item]);
     }
 
     public function update(Request $request, $id)

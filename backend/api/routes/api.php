@@ -82,6 +82,13 @@ Route::get('textes-publics', function () {
             $isPreparationStep = $activeIndex === 0
                 || \Illuminate\Support\Str::contains($normalizedStep, ['preparation', 'initiation']);
 
+            // Nombre de jours de retard sur l'étape active (délai de 2 jours par étape).
+            // Pas de retard applicable sur l'étape d'initiation : l'institution qui
+            // rédige le texte n'est pas "en attente" d'une autre institution.
+            $retardJours = (! $isPreparationStep && $remainingHours < 0)
+                ? (int) ceil(abs($remainingHours) / 24)
+                : 0;
+
             $targetRoleKeywords = $isPreparationStep
                 ? ['initiat', 'redact']
                 : ['validat', 'signat', 'approbat', 'visa'];
@@ -122,6 +129,7 @@ Route::get('textes-publics', function () {
                 'delais_jours'=> $delaiJours,
                 'delais_heures_restantes' => $remainingHours,
                 'delais_libelle' => $delaiLabel,
+                'retard_jours' => $retardJours,
                 'progression' => $totalSteps > 0 ? round(($completedCount / $totalSteps) * 100) : 0,
                 'created_at'  => $t['created_at'],
             ];
@@ -138,12 +146,18 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('lois/{id}/retour', [LoiController::class, 'retour']);
     Route::post('lois/{id}/corriger-renvoyer', [LoiController::class, 'corrigerRenvoyer']);
     Route::post('lois/{id}/valider', [LoiController::class, 'valider']);
+    Route::post('lois/{id}/publier', [LoiController::class, 'publier']);
+    Route::post('lois/{id}/marquer-non-adopte', [LoiController::class, 'marquerNonAdopte']);
     Route::post('decrets/{id}/retour', [DecretController::class, 'retour']);
     Route::post('decrets/{id}/corriger-renvoyer', [DecretController::class, 'corrigerRenvoyer']);
     Route::post('decrets/{id}/valider', [DecretController::class, 'valider']);
+    Route::post('decrets/{id}/publier', [DecretController::class, 'publier']);
+    Route::post('decrets/{id}/marquer-non-adopte', [DecretController::class, 'marquerNonAdopte']);
     Route::post('ordonnances/{id}/retour', [OrdonnanceController::class, 'retour']);
     Route::post('ordonnances/{id}/corriger-renvoyer', [OrdonnanceController::class, 'corrigerRenvoyer']);
     Route::post('ordonnances/{id}/valider', [OrdonnanceController::class, 'valider']);
+    Route::post('ordonnances/{id}/publier', [OrdonnanceController::class, 'publier']);
+    Route::post('ordonnances/{id}/marquer-non-adopte', [OrdonnanceController::class, 'marquerNonAdopte']);
 
     Route::apiResource('circuits', CircuitController::class);
     Route::apiResource('decrets', DecretController::class);
@@ -158,7 +172,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('institutions/{institution}/assign-role', [\App\Http\Controllers\Api\SupraAdminController::class, 'assignRole']);
     Route::post('institutions/{institution}/revoke-role', [\App\Http\Controllers\Api\SupraAdminController::class, 'revokeRole']);
     Route::apiResource('interventions', InterventionController::class);
-    Route::apiResource('lois', LoiController::class);
+    Route::post('lois', [LoiController::class, 'store'])->middleware('not-observateur');
+    Route::post('decrets', [DecretController::class, 'store'])->middleware('not-observateur');
+    Route::post('ordonnances', [OrdonnanceController::class, 'store'])->middleware('not-observateur');
+    Route::apiResource('lois', LoiController::class)->except(['store']);
+    Route::apiResource('decrets', DecretController::class)->except(['store']);
+    Route::apiResource('ordonnances', OrdonnanceController::class)->except(['store']);
     Route::post('notifications/mark-all-read', [\App\Http\Controllers\Api\NotificationController::class, 'markAllRead']);
     Route::apiResource('notifications', NotificationController::class);
     Route::apiResource('ordonnances', OrdonnanceController::class);

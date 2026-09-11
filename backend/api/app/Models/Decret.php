@@ -18,6 +18,7 @@ class Decret extends Model
         'institution_id',
         'circuit_id',
         'etat',
+        'type_decret',
     ];
 
     /**

@@ -75,7 +75,7 @@
           <div class="relative">
             <button type="button"
               class="relative flex items-center gap-1.5 border border-gray-300 rounded-full px-3.5 py-1.5 text-[12px] font-semibold text-gray-700 hover:border-[#1a3d8f] hover:text-[#1a3d8f] transition-all"
-              @click.stop="showNotifications = !showNotifications; if (showNotifications) markAllNotificationsRead()">
+              @click.stop="showNotifications = !showNotifications">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
@@ -90,19 +90,24 @@
             <div v-if="showNotifications"
               class="absolute right-0 top-full mt-1 w-72 bg-white rounded-xl shadow-2xl border border-gray-200 overflow-hidden z-50">
               <div class="flex items-center justify-between px-4 py-2.5 border-b bg-gray-50">
-                <span class="text-xs font-bold text-gray-700">Notifications</span>
+                <div>
+                  <span class="text-xs font-bold text-gray-700">Notifications</span>
+                  <span class="text-[10px] text-gray-400 ml-1.5">
+                    {{ unreadNotificationsCount }} non lue{{ unreadNotificationsCount !== 1 ? 's' : '' }} sur {{ notifications.length }}
+                  </span>
+                </div>
                 <button v-if="notificationBadgeCount > 0" type="button"
-                  class="text-[11px] text-[#1a3d8f] hover:underline font-semibold"
+                  class="text-[11px] text-[#1a3d8f] hover:underline font-semibold shrink-0"
                   @click="markAllNotificationsRead">Tout lu</button>
               </div>
               <div v-if="recentNotifications.length === 0" class="px-4 py-5 text-center text-xs text-gray-400">
                 Aucune notification
               </div>
-              <div v-else class="divide-y divide-gray-100 max-h-56 overflow-y-auto">
+              <div v-else class="divide-y divide-gray-100 max-h-80 overflow-y-auto">
                 <button v-for="n in recentNotifications" :key="n.id" type="button"
                   class="w-full text-left px-4 py-2.5 hover:bg-gray-50 transition-colors"
                   :class="{ 'bg-blue-50': !n.is_read }"
-                  @click="markNotificationRead(n)">
+                  @click="handleNotificationClick(n)">
                   <div class="flex gap-2">
                     <div class="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0"
                       :class="n.is_read ? 'bg-transparent' : 'bg-[#1a3d8f]'" />
@@ -389,39 +394,69 @@
               <div class="flex-1 h-px bg-gray-200"></div>
             </div>
 
-            <!-- Sous-section : Signés -->
-            <div v-if="group.signed.length > 0" class="mb-6">
-              <div class="flex items-center gap-2 mb-3">
-                <span class="inline-flex items-center gap-1.5 text-[11px] font-black text-green-700 bg-green-50 border border-green-200 px-3 py-1 rounded-full">
-                  <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
-                  </svg>
-                  Signés · {{ group.signed.length }}
-                </span>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                <div v-for="doc in group.signed" :key="doc.id">
-                  <DocumentCard :doc="doc" :color="group.color" :signed="true" @download="downloadDocument(doc)" />
+            <!-- Types avec étape de signature dans leur circuit : séparation Signés / En attente -->
+            <template v-if="group.hasSignatureStep">
+              <!-- Sous-section : Signés -->
+              <div v-if="group.signed.length > 0" class="mb-6">
+                <div class="flex items-center gap-2 mb-3">
+                  <span class="inline-flex items-center gap-1.5 text-[11px] font-black text-green-700 bg-green-50 border border-green-200 px-3 py-1 rounded-full">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    Signés · {{ group.signed.length }}
+                  </span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+                  <div v-for="doc in visibleDocs(group.signed, group.type + ':signed')" :key="doc.id">
+                    <DocumentCard :doc="doc" :color="group.color" :signed="true" @download="downloadDocument(doc)" />
+                  </div>
+                </div>
+                <div v-if="group.signed.length > DOC_PREVIEW_LIMIT" class="flex justify-center mt-3">
+                  <button type="button" class="text-[11px] font-bold hover:underline" :style="{ color: group.color }"
+                    @click="toggleDocGroupExpanded(group.type + ':signed')">
+                    {{ expandedDocGroups[group.type + ':signed'] ? 'Réduire' : `Voir les ${group.signed.length}` }}
+                  </button>
                 </div>
               </div>
-            </div>
 
-            <!-- Sous-section : Non signés -->
-            <div v-if="group.unsigned.length > 0">
-              <div class="flex items-center gap-2 mb-3">
-                <span class="inline-flex items-center gap-1.5 text-[11px] font-black text-gray-500 bg-gray-100 border border-gray-200 px-3 py-1 rounded-full">
-                  <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0"/>
-                  </svg>
-                  En attente de signature · {{ group.unsigned.length }}
-                </span>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                <div v-for="doc in group.unsigned" :key="doc.id">
-                  <DocumentCard :doc="doc" :color="group.color" :signed="false" @download="downloadDocument(doc)" />
+              <!-- Sous-section : Non signés -->
+              <div v-if="group.unsigned.length > 0">
+                <div class="flex items-center gap-2 mb-3">
+                  <span class="inline-flex items-center gap-1.5 text-[11px] font-black text-gray-500 bg-gray-100 border border-gray-200 px-3 py-1 rounded-full">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0"/>
+                    </svg>
+                    En attente de signature · {{ group.unsigned.length }}
+                  </span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+                  <div v-for="doc in visibleDocs(group.unsigned, group.type + ':unsigned')" :key="doc.id">
+                    <DocumentCard :doc="doc" :color="group.color" :signed="false" @download="downloadDocument(doc)" />
+                  </div>
+                </div>
+                <div v-if="group.unsigned.length > DOC_PREVIEW_LIMIT" class="flex justify-center mt-3">
+                  <button type="button" class="text-[11px] font-bold hover:underline" :style="{ color: group.color }"
+                    @click="toggleDocGroupExpanded(group.type + ':unsigned')">
+                    {{ expandedDocGroups[group.type + ':unsigned'] ? 'Réduire' : `Voir les ${group.unsigned.length}` }}
+                  </button>
                 </div>
               </div>
-            </div>
+            </template>
+
+            <!-- Types sans étape de signature (ex: proposition de loi) : liste unique, pas de distinction signé/en attente -->
+            <template v-else>
+              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+                <div v-for="doc in visibleDocs(group.all, group.type + ':all')" :key="doc.id">
+                  <DocumentCard :doc="doc" :color="group.color" :signed="null" @download="downloadDocument(doc)" />
+                </div>
+              </div>
+              <div v-if="group.all.length > DOC_PREVIEW_LIMIT" class="flex justify-center mt-3">
+                <button type="button" class="text-[11px] font-bold hover:underline" :style="{ color: group.color }"
+                  @click="toggleDocGroupExpanded(group.type + ':all')">
+                  {{ expandedDocGroups[group.type + ':all'] ? 'Réduire' : `Voir les ${group.all.length}` }}
+                </button>
+              </div>
+            </template>
 
           </section>
           </template>
@@ -460,7 +495,7 @@
             class="w-full pl-10 pr-4 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1a3d8f]/20 focus:border-[#1a3d8f] bg-white shadow-sm" />
         </div>
 
-        <!-- ── Liste vide ── -->
+        <!-- ── Liste vide (aucun dossier du tout) ── -->
         <div v-if="activeTexts.length === 0"
           class="flex flex-col items-center justify-center py-20 text-center bg-white rounded-2xl border border-gray-200">
           <div class="w-14 h-14 rounded-full bg-green-50 flex items-center justify-center mb-4">
@@ -472,8 +507,15 @@
           <p class="text-xs text-gray-400 mt-1">Aucun dossier en circulation.</p>
         </div>
 
+        <!-- ── Aucun résultat pour la recherche ── -->
+        <div v-else-if="filteredActiveTexts.length === 0"
+          class="flex flex-col items-center justify-center py-16 text-center bg-white rounded-2xl border border-gray-200">
+          <p class="text-sm font-bold text-gray-600">Aucun résultat</p>
+          <p class="text-xs text-gray-400 mt-1">Aucun texte en cours ne correspond à « {{ searchQuery }} ».</p>
+        </div>
+
         <!-- ── Cards des textes en cours ── -->
-        <div v-for="text in activeTexts.filter((t: any) => !searchQuery.trim() || (t.titre || t.objet || '').toLowerCase().includes(searchQuery.trim().toLowerCase()))"
+        <div v-for="text in visibleActiveTexts"
           :key="text._key"
           class="bg-white rounded-2xl border shadow-sm overflow-hidden"
           :class="{
@@ -574,6 +616,15 @@
           </div>
         </div>
 
+        <!-- ── Voir plus / réduire (aperçu limité par défaut, hors recherche) ── -->
+        <div v-if="!searchQuery.trim() && filteredActiveTexts.length > ACTIVE_TEXTS_PREVIEW_LIMIT" class="flex justify-center pt-1">
+          <button type="button"
+            class="text-xs font-bold text-[#1a3d8f] hover:underline"
+            @click="showAllActiveTexts = !showAllActiveTexts">
+            {{ showAllActiveTexts ? 'Réduire' : `Voir les ${filteredActiveTexts.length} dossiers` }}
+          </button>
+        </div>
+
       </div>
     </div>
 
@@ -584,12 +635,19 @@
       <div class="max-w-screen-xl mx-auto px-6 py-6">
 
         <!-- En-tête -->
-        <div class="flex items-center justify-between mb-6">
+        <div class="flex items-center justify-between gap-4 mb-6 flex-wrap">
           <div>
             <h2 class="text-xl font-black text-[#1a3d8f]">Archives</h2>
             <p class="text-xs text-gray-500 mt-0.5">
-              {{ archivedTexts.length }} texte{{ archivedTexts.length !== 1 ? 's' : '' }} adopté{{ archivedTexts.length !== 1 ? 's' : '' }} au Journal Officiel
+              {{ totalFilteredArchivedCount }} / {{ archivedTexts.length }} texte{{ archivedTexts.length !== 1 ? 's' : '' }} archivé{{ archivedTexts.length !== 1 ? 's' : '' }}
             </p>
+          </div>
+          <div class="relative">
+            <svg class="absolute left-3 top-2.5 w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0"/>
+            </svg>
+            <input v-model="archivesSearchQuery" type="text" placeholder="Rechercher dans les archives…"
+              class="pl-9 pr-4 py-2 text-xs border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1a3d8f]/20 focus:border-[#1a3d8f] bg-white w-56" />
           </div>
         </div>
 
@@ -605,73 +663,97 @@
           <p class="text-xs text-gray-400 mt-1">Les textes adoptés au Journal Officiel apparaissent ici.</p>
         </div>
 
-        <!-- Cartes archives -->
-        <div v-else class="space-y-3">
-          <div v-for="text in archivedTexts" :key="text._key"
-            class="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-all hover:border-[#e6a817]/40 overflow-hidden">
-            <div class="flex items-center gap-0 ">
+        <!-- Aucun résultat après recherche -->
+        <div v-else-if="filteredArchivedTextsByType.every(g => g.texts.length === 0)"
+          class="flex flex-col items-center justify-center py-20 text-center">
+          <p class="text-sm font-bold text-gray-400">Aucun résultat pour « {{ archivesSearchQuery }} »</p>
+          <p class="text-xs text-gray-400 mt-1">Essayez un autre mot-clé.</p>
+        </div>
 
-              <!-- Bande couleur gauche (jaune pour archives) -->
-              <div class="w-1.5 self-stretch rounded-l-2xl shrink-0"
-                style="background: linear-gradient(to bottom, #e6a817, #f5c842)"></div>
+        <!-- Archives groupées par type de texte -->
+        <div v-else class="space-y-7">
+          <template v-for="group in filteredArchivedTextsByType" :key="group.type">
+          <section v-if="group.texts.length > 0">
 
-              <div class="flex-1 px-5 py-4">
-                <div class="flex items-start justify-between gap-4">
-                  <div class="min-w-0 flex-1">
-                    <!-- Badge type + référence -->
-                    <div class="flex items-center gap-2 mb-1.5">
-                      <span class="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#1a3d8f]/10 text-[#1a3d8f]">
-                        {{ text._typeLabel }}
-                      </span>
-                      <span class="text-[10px] text-gray-400 font-mono">
-                        {{ text.numero_loi || text.numero_ordonnance || text.numero_decret || '—' }}
-                      </span>
+            <!-- Titre du groupe -->
+            <div class="flex items-center gap-2.5 mb-3">
+              <div class="w-6 h-6 rounded-lg flex items-center justify-center text-[13px] shrink-0"
+                :style="{ background: group.lightBg, color: group.color }">
+                {{ group.icon }}
+              </div>
+              <h3 class="text-[13px] font-black" :style="{ color: group.color }">{{ group.label }}</h3>
+              <span class="text-[10px] text-gray-400">({{ group.texts.length }})</span>
+              <div class="flex-1 h-px bg-gray-200"></div>
+            </div>
+
+            <!-- Cartes en grille — même style compact et même taille que l'onglet Documents -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+              <div v-for="text in (expandedArchiveGroups[group.type] ? group.texts : group.texts.slice(0, ARCHIVE_PREVIEW_LIMIT))" :key="text._key"
+                class="bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-all flex flex-col overflow-hidden group cursor-pointer"
+                @click="openArchiveDossier(text)">
+
+                <!-- Bandeau coloré en haut (couleur du type de texte) -->
+                <div class="h-1 w-full" :style="{ background: group.color }"></div>
+
+                <div class="p-3 flex flex-col flex-1 gap-2">
+
+                  <!-- Icône + titre -->
+                  <div class="flex items-start gap-2">
+                    <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-base"
+                      :style="{ background: group.lightBg }">
+                      {{ group.icon }}
                     </div>
-                    <!-- Titre -->
-                    <h3 class="text-sm font-black text-gray-900 leading-snug mb-2">
-                      {{ text.titre || text.objet || 'Sans titre' }}
-                    </h3>
-                    <!-- Méta -->
-                    <div class="flex items-center gap-3 flex-wrap">
-                      <span class="flex items-center gap-1 text-[11px] text-gray-500">
-                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-                        </svg>
-                        {{ institutions.find((i: any) => Number(i.id) === Number(text.institution_id))?.nom || (user as any)?.institution_nom || '—' }}
+                    <div class="min-w-0 flex-1">
+                      <p class="text-[11px] font-black text-gray-800 leading-snug line-clamp-2 group-hover:text-[#1a3d8f] transition-colors">
+                        {{ text.titre || text.objet || 'Sans titre' }}
+                      </p>
+                      <span v-if="String(text.etat||'').toLowerCase() === 'non_adopte'"
+                        class="inline-flex items-center gap-1 mt-1 text-[8px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-red-100 text-red-700">
+                        ⛔ Non adopté
                       </span>
-                      <span class="flex items-center gap-1 text-[11px] text-[#e6a817] font-semibold">
-                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                        </svg>
-                        J.O. du {{ fmtDate(text.date_publication || text.created_at) }}
-                      </span>
-                      <span class="flex items-center gap-1 text-[11px] text-gray-500">
-                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/>
-                        </svg>
-                        {{ documentsForText(text).length }} document{{ documentsForText(text).length !== 1 ? 's' : '' }}
+                      <span v-else class="inline-flex items-center gap-1 mt-1 text-[8px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-full"
+                        :style="{ background: group.lightBg, color: group.color }">
+                        ✓ Adopté J.O.
                       </span>
                     </div>
                   </div>
 
-                  <!-- Statut + action -->
-                  <div class="flex items-center gap-2 shrink-0">
-                    <span class="text-[10px] font-black px-2.5 py-1 rounded-full bg-[#e6a817]/15 text-[#a06e00]">
-                      Adopté J.O.
+                  <!-- Institution -->
+                  <p class="flex items-center gap-1 text-[9px] text-gray-500 truncate mt-auto">
+                    <svg class="w-2.5 h-2.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                    </svg>
+                    <span class="truncate">{{ institutions.find((i: any) => Number(i.id) === Number(text.institution_id))?.nom || (user as any)?.institution_nom || '—' }}</span>
+                  </p>
+
+                  <!-- Date + bouton télécharger -->
+                  <div class="flex items-center justify-between">
+                    <span class="text-[9px] text-gray-400">
+                      {{ String(text.etat||'').toLowerCase() === 'non_adopte' ? `Clos le ${fmtDate(text.created_at)}` : `J.O. ${fmtDate(text.date_publication || text.created_at)}` }}
                     </span>
                     <button v-if="documentsForText(text).length > 0" type="button"
-                      class="flex items-center gap-1.5 text-[11px] font-bold text-[#1a3d8f] hover:text-white hover:bg-[#1a3d8f] px-3 py-1.5 rounded-xl border border-[#1a3d8f]/20 hover:border-[#1a3d8f] transition-all"
-                      @click="downloadDocument(documentsForText(text)[0])">
-                      <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      class="flex items-center gap-1 text-[10px] font-bold text-[#1a3d8f] hover:text-white hover:bg-[#1a3d8f] px-2 py-1 rounded-lg border border-[#1a3d8f]/20 hover:border-[#1a3d8f] transition-all"
+                      @click.stop="downloadDocument(documentsForText(text)[0])">
+                      <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
                       </svg>
                       Télécharger
                     </button>
                   </div>
+
                 </div>
               </div>
             </div>
-          </div>
+
+            <!-- Voir plus / réduire -->
+            <div v-if="group.texts.length > ARCHIVE_PREVIEW_LIMIT" class="flex justify-center mt-3">
+              <button type="button" class="text-[11px] font-bold hover:underline" :style="{ color: group.color }"
+                @click="toggleArchiveGroupExpanded(group.type)">
+                {{ expandedArchiveGroups[group.type] ? 'Réduire' : `Voir les ${group.texts.length}` }}
+              </button>
+            </div>
+          </section>
+          </template>
         </div>
       </div>
     </div>
@@ -728,7 +810,7 @@
             <p class="text-xs font-semibold text-gray-500">Aucun dossier</p>
           </div>
 
-          <button v-for="text in displayedTexts" :key="text._key" type="button"
+          <button v-for="text in visibleDossiers" :key="text._key" type="button"
             class="w-full text-left px-4 py-3 hover:bg-gray-50 transition-colors border-l-2 group"
             :class="selectedKey === text._key ? 'bg-blue-50 border-l-[#1a3d8f]' : 'border-l-transparent'"
             @click="selectText(text)"
@@ -743,9 +825,11 @@
                   'bg-green-100 text-green-700': ['publie','publié','validé','valide'].includes(String(text.etat || '').toLowerCase()),
                   'bg-orange-100 text-orange-700': ['retour','rejete','retourné'].includes(String(text.etat || '').toLowerCase()),
                   'bg-blue-100 text-blue-700': String(text.etat || '').toLowerCase() === 'en_cours',
-                  'bg-gray-100 text-gray-500': !['publie','publié','validé','valide','retour','rejete','en_cours'].includes(String(text.etat || '').toLowerCase()),
+                  'bg-amber-100 text-amber-700': String(text.etat || '').toLowerCase() === 'en_attente_adoption',
+                  'bg-red-100 text-red-700': String(text.etat || '').toLowerCase() === 'non_adopte',
+                  'bg-gray-100 text-gray-500': !['publie','publié','validé','valide','retour','rejete','en_cours','en_attente_adoption','non_adopte'].includes(String(text.etat || '').toLowerCase()),
                 }">
-                {{ text.etat || 'Brouillon' }}
+                {{ formatEtatLabel(text.etat) }}
               </span>
             </div>
 
@@ -757,6 +841,14 @@
                 class="ml-auto w-2 h-2 rounded-full bg-orange-400 shrink-0" />
             </div>
           </button>
+
+          <!-- Voir plus / réduire (aperçu limité par défaut, hors recherche) -->
+          <div v-if="!searchQuery.trim() && displayedTexts.length > DOSSIERS_PREVIEW_LIMIT" class="flex justify-center py-3">
+            <button type="button" class="text-[11px] font-bold text-[#1a3d8f] hover:underline"
+              @click="showAllDossiers = !showAllDossiers">
+              {{ showAllDossiers ? 'Réduire' : `Voir les ${displayedTexts.length} dossiers` }}
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -781,8 +873,8 @@
         <!-- ═══ VUE TABLEAU DE BORD "Tous" — aucun texte sélectionné ═══ -->
         <div v-if="!selectedText && activeType === 'all'" class="p-5 overflow-y-auto">
 
-          <!-- Stats rapides — toujours affichées pour les 3 types, cliquables -->
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+          <!-- Stats rapides — toujours affichées pour les 4 types, cliquables -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
             <button v-for="group in overviewGroups" :key="group.type"
               type="button"
               class="flex items-center gap-3 bg-white rounded-2xl border border-gray-100 shadow-sm p-4 hover:shadow-md hover:border-gray-200 transition-all cursor-pointer text-left"
@@ -814,7 +906,7 @@
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-2">
-              <div v-for="text in group.texts" :key="text._key"
+              <div v-for="text in group.previewTexts" :key="text._key"
                 class="bg-white rounded-xl border border-gray-100 shadow-sm hover:shadow-md hover:border-[#1a3d8f]/20 transition-all flex overflow-hidden cursor-pointer group"
                 @click="selectTextAndSwitchType(text)">
 
@@ -831,8 +923,10 @@
                         'bg-green-100 text-green-700': ['publie','publié','validé','valide'].includes(String(text.etat||'').toLowerCase()),
                         'bg-orange-100 text-orange-700': ['retour','rejete'].includes(String(text.etat||'').toLowerCase()),
                         'bg-blue-100 text-blue-700': String(text.etat||'').toLowerCase() === 'en_cours',
+                        'bg-amber-100 text-amber-700': String(text.etat||'').toLowerCase() === 'en_attente_adoption',
+                        'bg-red-100 text-red-700': String(text.etat||'').toLowerCase() === 'non_adopte',
                         'bg-gray-100 text-gray-500': true,
-                      }">{{ text.etat || 'Brouillon' }}</span>
+                      }">{{ formatEtatLabel(text.etat) }}</span>
                   </div>
 
                   <!-- Barre de progression étapes -->
@@ -846,6 +940,11 @@
                     </span>
                   </div>
 
+                  <!-- Mention de retard sur l'étape active, si applicable -->
+                  <p v-if="getDeadlineInfoForText(text).lateDays > 0" class="text-[10px] font-semibold text-amber-700 mb-2">
+                    En retard de {{ getDeadlineInfoForText(text).lateDays }} jour{{ getDeadlineInfoForText(text).lateDays > 1 ? 's' : '' }}
+                  </p>
+
                   <div class="flex items-center justify-between">
                     <span class="text-[10px] text-gray-400">{{ fmtDate(text.created_at) }}</span>
                     <button type="button"
@@ -857,6 +956,13 @@
                 </div>
               </div>
             </div>
+
+            <button v-if="group.texts.length > OVERVIEW_PREVIEW_LIMIT" type="button"
+              class="mt-2 text-[11px] font-bold hover:underline"
+              :style="`color: ${group.color}`"
+              @click="activeType = group.type">
+              Voir les {{ group.texts.length }} {{ group.label.toLowerCase() }}
+            </button>
           </div>
           </template>
 
@@ -912,9 +1018,11 @@
                     'bg-green-100 text-green-700': ['publie','publié','validé','valide'].includes(String(selectedText.etat || '').toLowerCase()),
                     'bg-orange-100 text-orange-700': ['retour','rejete'].includes(String(selectedText.etat || '').toLowerCase()),
                     'bg-blue-100 text-blue-700': String(selectedText.etat || '').toLowerCase() === 'en_cours',
-                    'bg-gray-100 text-gray-600': !['publie','publié','validé','valide','retour','rejete','en_cours'].includes(String(selectedText.etat || '').toLowerCase()),
+                    'bg-amber-100 text-amber-700': String(selectedText.etat || '').toLowerCase() === 'en_attente_adoption',
+                    'bg-red-100 text-red-700': String(selectedText.etat || '').toLowerCase() === 'non_adopte',
+                    'bg-gray-100 text-gray-600': !['publie','publié','validé','valide','retour','rejete','en_cours','en_attente_adoption','non_adopte'].includes(String(selectedText.etat || '').toLowerCase()),
                   }">
-                  {{ selectedText.etat || 'Brouillon' }}
+                  {{ formatEtatLabel(selectedText.etat) }}
                 </span>
                 <button type="button" class="p-1.5 text-gray-400 hover:text-[#1a3d8f] hover:bg-blue-50 rounded-lg transition-colors" title="Historique" @click="openHistoryModal">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0"/></svg>
@@ -1033,24 +1141,55 @@
               </div>
             </div>
 
-            <!-- ── CAS 2 : Étape gelée suite à dépassement de délai de 24h ── -->
-            <div v-else-if="isFrozen && freezeReason === 'delai'"
+            <!-- ── CAS 1b : Toutes les étapes validées, décision finale d'adoption en attente ── -->
+            <div v-else-if="selectedText?.etat === 'en_attente_adoption'"
               class="bg-[#fef9e7] border border-[#e6a817]/50 rounded-2xl px-5 py-4">
-              <div class="flex items-start gap-3">
-                <span class="text-xl shrink-0">⏸</span>
+              <div class="flex items-start gap-3 mb-3">
+                <span class="text-xl shrink-0">🏆</span>
                 <div>
-                  <p class="text-sm font-black text-[#7d5a00]">Étape gelée — délai dépassé</p>
-                  <p class="text-xs text-[#a07210] mt-1">
-                    Le délai de 2 jours a été dépassé. L'accès à cette étape est suspendu pendant 24h.
-                  </p>
-                  <p v-if="freezeCountdown" class="text-xs font-black text-[#e6a817] mt-2">
-                    Accès rétabli dans : {{ freezeCountdown }}
+                  <p class="text-sm font-black text-[#7d5a00]">Toutes les étapes ont été validées</p>
+                  <p class="text-xs text-[#a07210] mt-1 leading-relaxed">
+                    Ce texte est en attente de la décision finale d'adoption par le gouvernement.
                   </p>
                 </div>
               </div>
+
+              <template v-if="isSuperAdminViewer">
+                <div v-if="!showNonAdoptePanel" class="flex gap-2">
+                  <button type="button"
+                    class="flex-1 text-xs font-black text-white px-4 py-2.5 rounded-xl bg-[#1d9b5e] hover:bg-[#178050] transition-all disabled:opacity-50"
+                    :disabled="submittingFinalDecision" @click="publierTexteFinal">
+                    Publier au Journal Officiel
+                  </button>
+                  <button type="button"
+                    class="flex-1 text-xs font-bold text-[#a07210] border border-[#e6a817]/50 px-4 py-2.5 rounded-xl hover:bg-[#e6a817]/10 transition-all disabled:opacity-50"
+                    :disabled="submittingFinalDecision" @click="showNonAdoptePanel = true">
+                    Marquer non adopté
+                  </button>
+                </div>
+                <div v-else class="space-y-2">
+                  <textarea v-model="nonAdopteMotif" rows="2" placeholder="Motif (optionnel)…"
+                    class="w-full text-xs border border-[#e6a817]/50 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#e6a817]/30 resize-none" />
+                  <div class="flex gap-2">
+                    <button type="button"
+                      class="flex-1 text-xs font-bold text-gray-500 border border-gray-200 px-4 py-2 rounded-xl hover:bg-gray-50"
+                      @click="showNonAdoptePanel = false; nonAdopteMotif = ''">
+                      Annuler
+                    </button>
+                    <button type="button"
+                      class="flex-1 text-xs font-black text-white px-4 py-2 rounded-xl bg-red-500 hover:bg-red-600 disabled:opacity-50"
+                      :disabled="submittingFinalDecision" @click="marquerNonAdopteFinal">
+                      Confirmer
+                    </button>
+                  </div>
+                </div>
+              </template>
+              <p v-else class="text-[11px] text-[#a07210]/80">
+                Seul un super administrateur peut publier ce texte ou le marquer comme non adopté.
+              </p>
             </div>
 
-            <!-- ── CAS 3 : L'utilisateur est habilité → ouvrir la modale dédiée ── -->
+            <!-- ── CAS 2 : L'utilisateur est habilité → ouvrir la modale dédiée ── -->
             <div v-else-if="selectedRoadmapStep && canModifySelectedStep"
               class="bg-white border border-[#1a3d8f]/20 rounded-2xl px-5 py-5 flex flex-col items-center text-center gap-4">
               <div class="w-12 h-12 rounded-2xl bg-[#1a3d8f]/5 flex items-center justify-center">
@@ -1074,7 +1213,7 @@
               </button>
             </div>
 
-            <!-- ── CAS 4 : L'utilisateur ne peut que lire (pas habilité sur cette étape) ── -->
+            <!-- ── CAS 3 : L'utilisateur ne peut que lire (pas habilité sur cette étape) ── -->
             <div v-else-if="showUnauthorizedStepHint && selectedRoadmapStep"
               class="bg-white border border-gray-200 rounded-2xl px-5 py-4 flex items-start gap-3">
               <div class="w-8 h-8 rounded-xl bg-[#1a3d8f]/5 flex items-center justify-center shrink-0">
@@ -1240,9 +1379,11 @@
                     'bg-green-100 text-green-700':   ['publie','publié','valide','validé'].includes(String(selectedText.etat||'').toLowerCase()),
                     'bg-orange-100 text-orange-700': ['retour','rejete'].includes(String(selectedText.etat||'').toLowerCase()),
                     'bg-blue-100 text-blue-700':     String(selectedText.etat||'').toLowerCase() === 'en_cours',
+                    'bg-amber-100 text-amber-700':   String(selectedText.etat||'').toLowerCase() === 'en_attente_adoption',
+                    'bg-red-100 text-red-700':       String(selectedText.etat||'').toLowerCase() === 'non_adopte',
                     'bg-gray-100 text-gray-500':     !selectedText.etat,
                   }">
-                  {{ selectedText.etat || 'Brouillon' }}
+                  {{ formatEtatLabel(selectedText.etat) }}
                 </span>
               </div>
 
@@ -1292,9 +1433,9 @@
                  CONTENU VARIABLE SELON LE CAS :
                  1) Étape d'initiation (ordre 1)
                  2) Texte retourné pour correction
-                 3) Étape gelée 24h après dépassement de délai
-                 4) Utilisateur non habilité (lecture seule)
-                 5) Utilisateur habilité : formulaire valider/rejeter
+                 3) Utilisateur non habilité (lecture seule)
+                 4) Utilisateur habilité : formulaire valider/rejeter
+                 (un dépassement de délai est signalé mais ne bloque jamais l'étape)
             ════════════════════════════════════════════════════ -->
 
             <!-- ── CAS 1 : ÉTAPE D'INITIATION (ordre 1) ──
@@ -1515,21 +1656,6 @@
                 :disabled="submittingCorrection || !correctionFile" @click="submitCorrectionResend">
                 {{ submittingCorrection ? 'Envoi en cours…' : 'Renvoyer le document corrigé' }}
               </button>
-            </div>
-
-            <!-- ── Étape gelée 24h ── -->
-            <div v-else-if="isFrozen && freezeReason === 'delai'"
-              class="flex items-start gap-3 bg-[#fef9e7] border border-[#e6a817]/40 rounded-2xl px-4 py-4">
-              <span class="text-2xl shrink-0">⏸</span>
-              <div>
-                <p class="text-sm font-black text-[#7d5a00]">Étape gelée — délai dépassé</p>
-                <p class="text-xs text-[#a07210] mt-1 leading-relaxed">
-                  Le délai de 2 jours a été dépassé. L'accès à cette étape est suspendu pendant 24h.
-                </p>
-                <p v-if="freezeCountdown" class="text-sm font-black text-[#e6a817] mt-2">
-                  Accès rétabli dans : {{ freezeCountdown }}
-                </p>
-              </div>
             </div>
 
             <!-- ── Utilisateur NON habilité sur cette étape ── -->
@@ -1829,13 +1955,13 @@
           </div>
           <form @submit.prevent="submitNewText" class="p-5 space-y-4 overflow-y-auto flex-1">
 
-            <!-- Bannière : le document est l'artefact central du circuit -->
+            <!-- Bannière : les 3 documents sont les artefacts obligatoires du dossier d'initiation -->
             <div class="bg-[#e8f0fe] border border-[#1a3d8f]/20 rounded-2xl px-4 py-3 flex items-start gap-3">
               <span class="text-lg shrink-0 mt-0.5">📎</span>
               <div>
-                <p class="text-xs font-black text-[#1a3d8f]">Le document est obligatoire</p>
+                <p class="text-xs font-black text-[#1a3d8f]">3 documents sont obligatoires</p>
                 <p class="text-[11px] text-[#1a3d8f]/70 mt-0.5 leading-relaxed">
-                  Il sera enregistré dans la base et accompagnera le texte à travers toutes les étapes du circuit — de l'initiation jusqu'à la publication au Journal Officiel.
+                  Le document principal, l'exposé des motifs et la fiche circulaire seront enregistrés dans la base et accompagneront le texte à travers toutes les étapes du circuit — de l'initiation jusqu'à la publication au Journal Officiel.
                 </p>
               </div>
             </div>
@@ -1863,10 +1989,10 @@
                 class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#1a3d8f]/20 focus:border-[#1a3d8f]" />
             </div>
 
-            <!-- Zone de dépôt du document — OBLIGATOIRE -->
+            <!-- Zone de dépôt du document principal — OBLIGATOIRE -->
             <div>
               <label class="block text-[10px] font-black text-gray-500 uppercase tracking-wider mb-1.5">
-                Document <span class="text-red-500 ml-0.5">*</span>
+                Document principal <span class="text-red-500 ml-0.5">*</span>
               </label>
               <div class="border-2 border-dashed rounded-xl px-4 py-4 text-center cursor-pointer transition-colors"
                 :class="isDragging ? 'border-[#1a3d8f] bg-blue-50' : initForm.file ? 'border-green-400 bg-green-50' : 'border-gray-300 hover:border-[#1a3d8f]'"
@@ -1891,6 +2017,74 @@
                   <button type="button"
                     class="shrink-0 text-red-400 hover:text-red-600 transition-colors"
                     @click.stop="initForm.file = null">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Zone de dépôt de l'exposé des motifs — OBLIGATOIRE -->
+            <div>
+              <label class="block text-[10px] font-black text-gray-500 uppercase tracking-wider mb-1.5">
+                Exposé des motifs <span class="text-red-500 ml-0.5">*</span>
+              </label>
+              <div class="border-2 border-dashed rounded-xl px-4 py-4 text-center cursor-pointer transition-colors"
+                :class="isDraggingExposeMotifs ? 'border-[#1a3d8f] bg-blue-50' : initForm.exposeMotifsFile ? 'border-green-400 bg-green-50' : 'border-gray-300 hover:border-[#1a3d8f]'"
+                @click="exposeMotifsInputRef?.click()" @dragover.prevent="isDraggingExposeMotifs = true" @dragleave.prevent="isDraggingExposeMotifs = false" @drop.prevent="onExposeMotifsDrop">
+                <input ref="exposeMotifsInputRef" type="file" class="hidden" @change="onExposeMotifsChange" />
+
+                <div v-if="!initForm.exposeMotifsFile" class="space-y-1">
+                  <div class="text-2xl">📂</div>
+                  <p class="text-xs text-gray-500">
+                    Glisser le fichier ici ou <span class="text-[#1a3d8f] font-bold">cliquer pour parcourir</span>
+                  </p>
+                  <p class="text-[10px] text-gray-400">PDF, Word · Max 20 Mo</p>
+                </div>
+
+                <div v-else class="flex items-center justify-between gap-2 text-xs text-gray-700 px-1">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-xl shrink-0">📄</span>
+                    <span class="font-semibold truncate">{{ initForm.exposeMotifsFile.name }}</span>
+                  </div>
+                  <button type="button"
+                    class="shrink-0 text-red-400 hover:text-red-600 transition-colors"
+                    @click.stop="initForm.exposeMotifsFile = null">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Zone de dépôt de la fiche circulaire — OBLIGATOIRE -->
+            <div>
+              <label class="block text-[10px] font-black text-gray-500 uppercase tracking-wider mb-1.5">
+                Fiche circulaire <span class="text-red-500 ml-0.5">*</span>
+              </label>
+              <div class="border-2 border-dashed rounded-xl px-4 py-4 text-center cursor-pointer transition-colors"
+                :class="isDraggingFicheCirculaire ? 'border-[#1a3d8f] bg-blue-50' : initForm.ficheCirculaireFile ? 'border-green-400 bg-green-50' : 'border-gray-300 hover:border-[#1a3d8f]'"
+                @click="ficheCirculaireInputRef?.click()" @dragover.prevent="isDraggingFicheCirculaire = true" @dragleave.prevent="isDraggingFicheCirculaire = false" @drop.prevent="onFicheCirculaireDrop">
+                <input ref="ficheCirculaireInputRef" type="file" class="hidden" @change="onFicheCirculaireChange" />
+
+                <div v-if="!initForm.ficheCirculaireFile" class="space-y-1">
+                  <div class="text-2xl">📂</div>
+                  <p class="text-xs text-gray-500">
+                    Glisser le fichier ici ou <span class="text-[#1a3d8f] font-bold">cliquer pour parcourir</span>
+                  </p>
+                  <p class="text-[10px] text-gray-400">PDF, Word · Max 20 Mo</p>
+                </div>
+
+                <div v-else class="flex items-center justify-between gap-2 text-xs text-gray-700 px-1">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-xl shrink-0">📄</span>
+                    <span class="font-semibold truncate">{{ initForm.ficheCirculaireFile.name }}</span>
+                  </div>
+                  <button type="button"
+                    class="shrink-0 text-red-400 hover:text-red-600 transition-colors"
+                    @click.stop="initForm.ficheCirculaireFile = null">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                     </svg>
@@ -1992,7 +2186,7 @@
                 @click="showInitForm = false; error = ''">
                 Annuler
               </button>
-              <button type="submit" :disabled="submitting || !initForm.titre.trim() || !initForm.file || (isSuperAdminViewer && !initForm.institutionId) || (initForm.type === 'loi' && !initForm.ministereConcerneId)"
+              <button type="submit" :disabled="submitting || !initForm.titre.trim() || !initForm.file || !initForm.exposeMotifsFile || !initForm.ficheCirculaireFile || (isSuperAdminViewer && !initForm.institutionId) || (initForm.type === 'loi' && !initForm.ministereConcerneId)"
                 class="px-5 py-2 text-xs font-bold bg-[#1a3d8f] hover:bg-[#0f2d6b] text-white rounded-full transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
                 {{ submitting ? 'Création…' : 'Initier le texte' }}
               </button>
@@ -2078,13 +2272,13 @@
               </svg>
             </div>
 
-            <h2 class="text-2xl font-black text-gray-900 mb-1">Félicitations !</h2>
-            <p class="text-[13px] text-gray-500 mb-4">Toutes les étapes du circuit ont été franchies avec succès.</p>
+            <h2 class="text-2xl font-black text-gray-900 mb-1">Toutes les étapes sont franchies !</h2>
+            <p class="text-[13px] text-gray-500 mb-4">Le circuit de validation est complet.</p>
 
             <div class="bg-[#e6a817]/10 border border-[#e6a817]/30 rounded-2xl px-5 py-4 mb-6 text-left">
               <p class="text-[13px] font-black text-gray-900 leading-snug mb-1">{{ adoptedTextTitle }}</p>
-              <p class="text-[11px] text-[#a06e00] font-semibold">Adopté au Journal Officiel</p>
-              <p class="text-[11px] text-gray-500 mt-1">Ce texte est désormais versé aux archives et consultable par tous les agents habilités.</p>
+              <p class="text-[11px] text-[#a06e00] font-semibold">En attente de la décision finale d'adoption</p>
+              <p class="text-[11px] text-gray-500 mt-1">Le gouvernement doit encore décider de la publication ou de la non-adoption de ce texte.</p>
             </div>
 
             <div class="flex gap-3">
@@ -2096,9 +2290,64 @@
               <button type="button"
                 class="flex-1 text-[13px] font-black text-white px-4 py-3 rounded-xl transition-all"
                 style="background: linear-gradient(135deg, #1a3d8f 0%, #2650b8 100%)"
-                @click="showAdoptionModal = false; currentView = 'archives'">
-                Voir les archives
+                @click="showAdoptionModal = false">
+                Voir le dossier
               </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- ══ Modal dossier d'archive — documents groupés par étape du circuit ══ -->
+    <Teleport to="body">
+      <div v-if="showArchiveDossier" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="showArchiveDossier = false" />
+        <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-lg flex flex-col" style="max-height: 88vh;">
+          <div class="px-5 py-4 border-b flex items-center justify-between shrink-0">
+            <div class="min-w-0">
+              <h2 class="text-sm font-black text-gray-800 truncate">
+                {{ archiveDossierText?.titre || archiveDossierText?.objet || 'Dossier' }}
+              </h2>
+              <p class="text-[11px] text-gray-400 mt-0.5">Documents du circuit, étape par étape</p>
+            </div>
+            <button type="button" class="text-gray-400 hover:text-gray-600 shrink-0" @click="showArchiveDossier = false">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </div>
+
+          <div class="p-5 space-y-4 overflow-y-auto flex-1">
+            <p v-if="archiveDossierGroups.length === 0" class="text-xs text-gray-400 text-center py-8">
+              Aucun document trouvé pour ce texte.
+            </p>
+
+            <div v-for="group in archiveDossierGroups" :key="group.stepId" class="space-y-2">
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-black text-gray-400 uppercase tracking-wider shrink-0">
+                  {{ group.stepId === 0 ? group.nom : `Étape ${group.ordre} — ${group.nom}` }}
+                </span>
+                <div class="flex-1 h-px bg-gray-100"></div>
+              </div>
+
+              <p v-if="group.docs.length === 0" class="text-[11px] text-gray-400 italic pl-1">
+                Aucun document à cette étape.
+              </p>
+
+              <div v-for="doc in group.docs" :key="doc.id"
+                class="flex items-center justify-between gap-2 bg-gray-50 border border-gray-100 rounded-xl px-3 py-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-base shrink-0">📄</span>
+                  <div class="min-w-0">
+                    <p class="text-xs font-semibold text-gray-800 truncate">{{ doc.name }}</p>
+                    <p v-if="formatDocumentCategorie(doc.categorie)" class="text-[10px] text-gray-400">
+                      {{ formatDocumentCategorie(doc.categorie) }}
+                    </p>
+                  </div>
+                </div>
+                <button type="button" class="shrink-0 text-[10px] font-bold text-[#1a3d8f] hover:underline" @click="downloadDocument(doc)">
+                  Télécharger
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -2153,7 +2402,7 @@ const apiStorageBase = apiBase.replace('/api', '/storage')
 const { readCollection, createResource, updateResource, deleteResource } = useSuperAdminApi()
 const { user, getToken, logout } = useAuth()
 
-type TextModel = 'loi' | 'ordonnance' | 'arrete'
+type TextModel = 'loi' | 'ordonnance' | 'arrete' | 'decret'
 type RoadmapStepStatus = 'done' | 'active' | 'pending'
 
 type TextRecord = Record<string, any> & {
@@ -2184,6 +2433,9 @@ const notifications = ref<any[]>([])
 
 const feedback = ref('')
 const error = ref('')
+const showNonAdoptePanel = ref(false)
+const nonAdopteMotif = ref('')
+const submittingFinalDecision = ref(false)
 const showInitForm = ref(false)
 const showNotifications = ref(false)
 const showHistoryModal  = ref(false)
@@ -2196,6 +2448,10 @@ const submitting = ref(false)
 const submittingStepRetour = ref(false)
 const isDragging = ref(false)
 const fileInputRef = ref<HTMLInputElement | null>(null)
+const isDraggingExposeMotifs = ref(false)
+const exposeMotifsInputRef = ref<HTMLInputElement | null>(null)
+const isDraggingFicheCirculaire = ref(false)
+const ficheCirculaireInputRef = ref<HTMLInputElement | null>(null)
 const stepRetourComment  = ref('')   // Commentaire facultatif pour valider
 const stepRejectMotif    = ref('')   // Motif optionnel pour rejeter (commentaire supplémentaire)
 const rejectionFileMotif = ref<File | null>(null)  // Fichier obligatoire pour rejeter
@@ -2227,14 +2483,15 @@ const typeTabs = [
   { value: 'all', label: 'Tous', icon: '📋' },
   { value: 'loi', label: 'Prop. de loi', icon: '⚖️' },
   { value: 'ordonnance', label: 'Ordonnance', icon: '📜' },
+  { value: 'decret', label: 'Décret', icon: '📄' },
   { value: 'arrete', label: 'Arrêté', icon: '◆' },
 ]
 
 const textTypes = [
   { value: 'loi', label: 'Loi', icon: '⚖️' },
-  { value: 'decret', label: 'Décret', icon: '◆' },
+  { value: 'decret', label: 'Décret', icon: '📄' },
   { value: 'ordonnance', label: 'Ordonnance', icon: '📜' },
-  { value: 'arrete', label: 'Arrêté', icon: '📋' },
+  { value: 'arrete', label: 'Arrêté', icon: '◆' },
 ]
 
 const circuitTemplates: Record<string, { nom: string; institutionNom: string; institutionId?: number | null; hasAlert?: boolean; alertLevel?: string }[]> = {
@@ -2275,7 +2532,13 @@ const circuitTemplates: Record<string, { nom: string; institutionNom: string; in
   ],
 }
 
-const initForm = reactive({ type: 'loi', titre: '', observations: '', file: null as File | null, institutionId: null as number | null, ministereConcerneId: null as number | null })
+const initForm = reactive({
+  type: 'loi', titre: '', observations: '',
+  file: null as File | null,
+  exposeMotifsFile: null as File | null,
+  ficheCirculaireFile: null as File | null,
+  institutionId: null as number | null, ministereConcerneId: null as number | null,
+})
 const ministereConcerneSearch = ref('')
 const showMinistereDropdown = ref(false)
 const selectedMinistereConcerne = computed(() => institutions.value.find((i: any) => Number(i.id) === Number(initForm.ministereConcerneId)) || null)
@@ -2347,11 +2610,23 @@ function maskEtatForCurrentUser(text: any): string {
 const allTexts = computed<TextRecord[]>(() => [
   ...lois.value.map((t: any): TextRecord => ({ ...t, etat: maskEtatForCurrentUser(t), _rawEtat: String(t?.etat || ''), _model: 'loi', _key: `loi-${t.id}`, _typeLabel: 'Loi' })),
   ...ordonnances.value.map((t: any): TextRecord => ({ ...t, etat: maskEtatForCurrentUser(t), _rawEtat: String(t?.etat || ''), _model: 'ordonnance', _key: `ordonnance-${t.id}`, _typeLabel: 'Ordonnance' })),
-  ...decrets.value.map((t: any): TextRecord => ({ ...t, etat: maskEtatForCurrentUser(t), _rawEtat: String(t?.etat || ''), _model: 'arrete', _key: `arrete-${t.id}`, _typeLabel: 'Arrêté' })),
+  ...decrets.value.map((t: any): TextRecord => {
+    const isDecret = t?.type_decret === 'decret'
+    return {
+      ...t,
+      etat: maskEtatForCurrentUser(t),
+      _rawEtat: String(t?.etat || ''),
+      _model: isDecret ? 'decret' : 'arrete',
+      _key: `${isDecret ? 'decret' : 'arrete'}-${t.id}`,
+      _typeLabel: isDecret ? 'Décret' : 'Arrêté',
+    }
+  }),
 ].sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')))
 
-// États considérés comme « terminés » — ces textes vont aux archives, pas au tableau de bord
-const PUBLISHED_STATES = ['publie', 'publié', 'valide', 'validé']
+// États considérés comme « terminés » — ces textes vont aux archives, pas au tableau de bord.
+// Inclut la publication effective ET le cas où le circuit est fini mais le texte n'a
+// finalement pas été adopté par le gouvernement (etat 'non_adopte').
+const ARCHIVED_STATES = ['publie', 'publié', 'valide', 'validé', 'non_adopte']
 
 /**
  * Liste de textes affichée dans la colonne centrale, filtrée par :
@@ -2362,7 +2637,7 @@ const PUBLISHED_STATES = ['publie', 'publié', 'valide', 'validé']
 const displayedTexts = computed<TextRecord[]>(() => {
   const q = searchQuery.value.trim().toLowerCase()
   let base: TextRecord[] = activeType.value === 'all' ? allTexts.value : allTexts.value.filter((t: TextRecord) => t._model === activeType.value)
-  base = base.filter((t: TextRecord) => !PUBLISHED_STATES.includes(String(t.etat || '').toLowerCase()))
+  base = base.filter((t: TextRecord) => !ARCHIVED_STATES.includes(String(t.etat || '').toLowerCase()))
 
   if (!q) return base
 
@@ -2381,6 +2656,16 @@ const displayedTexts = computed<TextRecord[]>(() => {
 
     return haystacks.some((value: any) => String(value).toLowerCase().includes(q))
   })
+})
+
+// Nombre de dossiers affichés par défaut dans la colonne gauche (sans recherche active)
+const DOSSIERS_PREVIEW_LIMIT = 6
+const showAllDossiers = ref(false)
+
+/** Liste effectivement affichée : aperçu limité par défaut, tout dès qu'on cherche ou déplie. */
+const visibleDossiers = computed(() => {
+  if (searchQuery.value.trim() || showAllDossiers.value) return displayedTexts.value
+  return displayedTexts.value.slice(0, DOSSIERS_PREVIEW_LIMIT)
 })
 
 const selectedText = computed<TextRecord | null>(() => selectedKey.value ? allTexts.value.find((t: TextRecord) => t._key === selectedKey.value) ?? null : null)
@@ -2423,8 +2708,11 @@ const selectedHistoriques = computed(() => {
     .sort((a: any, b: any) => new Date(a?.created_at ?? 0).getTime() - new Date(b?.created_at ?? 0).getTime())
 })
 
+// Nombre de notifications visibles dans le menu déroulant (le reste reste accessible via le défilement)
+const NOTIFICATIONS_DROPDOWN_LIMIT = 25
+
 const recentNotifications = computed(() => {
-  const recent = [...notifications.value].sort((a: any, b: any) => new Date(b?.created_at ?? 0).getTime() - new Date(a?.created_at ?? 0).getTime()).slice(0, 8)
+  const recent = [...notifications.value].sort((a: any, b: any) => new Date(b?.created_at ?? 0).getTime() - new Date(a?.created_at ?? 0).getTime()).slice(0, NOTIFICATIONS_DROPDOWN_LIMIT)
   if (recent.length > 0) return recent
   if (!showFallbackInboxAlert.value) return []
   return [{ id: 'fallback-inbox', title: 'Nouveau document en attente', message: fallbackInboxMessage.value, created_at: new Date().toISOString(), is_read: false, _synthetic: true }]
@@ -2637,8 +2925,27 @@ const filteredDocumentsView = computed(() => {
   )
 })
 
+/**
+ * Indique si le circuit d'un type de texte comporte une étape de signature
+ * (nom d'étape contenant "signature"). La proposition de loi n'en a pas —
+ * pas de raison de séparer "Signés / En attente de signature" pour ce type.
+ */
+function typeHasSignatureStep(modelType: string): boolean {
+  const circuitIds = new Set(
+    allTexts.value
+      .filter((t: any) => modelType === 'decret' ? (t._model === 'decret' || t._model === 'arrete') : t._model === modelType)
+      .map((t: any) => Number(t.circuit_id))
+      .filter((id: number) => id > 0)
+  )
+  if (circuitIds.size === 0) return false
+  return etapes.value.some((e: any) => circuitIds.has(Number(e.circuit_id)) && String(e.nom || '').toLowerCase().includes('signature'))
+}
+
 // Organisation des documents par type de texte puis par statut de signature.
 // Un document est considéré signé si is_signed=true OU signed_at est renseigné.
+// La séparation Signés / En attente ne s'applique qu'aux types dont le circuit
+// comporte réellement une étape de signature (cf. typeHasSignatureStep) —
+// sinon tous les documents du type sont affichés dans une seule liste.
 // Les documents dont le texte parent a été supprimé (orphelins) tombent dans le groupe "non classés".
 const documentsByTypeAndStatus = computed(() => {
   const docs = filteredDocumentsView.value
@@ -2646,14 +2953,16 @@ const documentsByTypeAndStatus = computed(() => {
   const groupDefs = [
     { type: 'loi',        label: 'Propositions de loi', icon: '⚖️', color: '#1a3d8f', lightBg: '#e8f0fe' },
     { type: 'ordonnance', label: 'Ordonnances',          icon: '📜', color: '#1a7d5e', lightBg: '#e6f9f0' },
+    { type: 'decret',     label: 'Décrets',              icon: '📄', color: '#7c3aed', lightBg: '#f3e8ff' },
     { type: 'arrete',     label: 'Arrêtés',              icon: '◆',  color: '#a07210', lightBg: '#fef3e2' },
   ]
 
   const groups = groupDefs.map(group => {
     const groupDocs = docs.filter((d: any) => d._textModel === group.type)
-    const signed    = groupDocs.filter((d: any) => d.is_signed || d.signed_at)
-    const unsigned  = groupDocs.filter((d: any) => !d.is_signed && !d.signed_at)
-    return { ...group, signed, unsigned, total: groupDocs.length }
+    const hasSignatureStep = typeHasSignatureStep(group.type)
+    const signed    = hasSignatureStep ? groupDocs.filter((d: any) => d.is_signed || d.signed_at) : []
+    const unsigned  = hasSignatureStep ? groupDocs.filter((d: any) => !d.is_signed && !d.signed_at) : []
+    return { ...group, signed, unsigned, all: groupDocs, hasSignatureStep, total: groupDocs.length }
   })
 
   // Groupe de secours pour les documents dont le texte parent est introuvable
@@ -2661,9 +2970,8 @@ const documentsByTypeAndStatus = computed(() => {
   if (orphans.length > 0) {
     groups.push({
       type: '__orphan__', label: 'Non classés', icon: '📎', color: '#6b7280', lightBg: '#f3f4f6',
-      signed:   orphans.filter((d: any) => d.is_signed || d.signed_at),
-      unsigned: orphans.filter((d: any) => !d.is_signed && !d.signed_at),
-      total:    orphans.length,
+      signed: [], unsigned: [], all: orphans, hasSignatureStep: false,
+      total: orphans.length,
     })
   }
 
@@ -2671,11 +2979,141 @@ const documentsByTypeAndStatus = computed(() => {
 })
 
 const archivedTexts = computed(() => {
-  return allTexts.value.filter((t: any) => {
-    const etat = String(t.etat || '').toLowerCase()
-    return etat === 'publie' || etat === 'publié' || etat === 'valide' || etat === 'validé'
-  })
+  return allTexts.value.filter((t: any) => ARCHIVED_STATES.includes(String(t.etat || '').toLowerCase()))
 })
+
+/**
+ * Archives groupées par type de texte (mêmes libellés/couleurs que documentsByTypeAndStatus
+ * et overviewGroups, pour une cohérence visuelle avec les autres vues).
+ */
+// Nombre de cartes affichées par groupe dans les archives avant de devoir déplier
+const ARCHIVE_PREVIEW_LIMIT = 4
+
+/**
+ * Archives groupées par type de texte (mêmes libellés/couleurs que documentsByTypeAndStatus
+ * et overviewGroups, pour une cohérence visuelle avec les autres vues), plus un 5e groupe
+ * transverse "Non adopté" qui recense — tous types confondus — les textes ayant franchi
+ * toutes les étapes du circuit sans être finalement adoptés par le gouvernement. Un texte
+ * non adopté reste donc visible à la fois dans son groupe de type et dans ce groupe dédié.
+ */
+const archivedTextsByType = computed(() => {
+  const groupDefs = [
+    { type: 'loi',        label: 'Propositions de loi', icon: '⚖️', color: '#1a3d8f', lightBg: '#e8f0fe' },
+    { type: 'ordonnance', label: 'Ordonnances',          icon: '📜', color: '#1a7d5e', lightBg: '#e6f9f0' },
+    { type: 'decret',     label: 'Décrets',              icon: '📄', color: '#7c3aed', lightBg: '#f3e8ff' },
+    { type: 'arrete',     label: 'Arrêtés',              icon: '◆',  color: '#a07210', lightBg: '#fef3e2' },
+  ]
+  const groups = groupDefs.map(group => ({
+    ...group,
+    texts: archivedTexts.value.filter((t: any) => t._model === group.type),
+  }))
+
+  groups.push({
+    type: 'non_adopte',
+    label: 'Non adopté',
+    icon: '⛔',
+    color: '#b91c1c',
+    lightBg: '#fee2e2',
+    texts: archivedTexts.value.filter((t: any) => String(t.etat || '').toLowerCase() === 'non_adopte'),
+  })
+
+  return groups
+})
+
+const archivesSearchQuery = ref('')
+
+/** archivedTextsByType filtré par la recherche (titre/objet, référence, institution). */
+const filteredArchivedTextsByType = computed(() => {
+  const q = archivesSearchQuery.value.trim().toLowerCase()
+  if (!q) return archivedTextsByType.value
+
+  return archivedTextsByType.value.map(group => ({
+    ...group,
+    texts: group.texts.filter((t: any) => {
+      const institutionNom = institutions.value.find((i: any) => Number(i.id) === Number(t.institution_id))?.nom || ''
+      const haystacks = [t.titre, t.objet, t.numero_loi, t.numero_ordonnance, t.numero_decret, institutionNom]
+      return haystacks.some((value: any) => value && String(value).toLowerCase().includes(q))
+    }),
+  }))
+})
+
+/**
+ * Nombre de textes distincts présents dans les groupes filtrés — dédupliqué car un
+ * texte non adopté apparaît à la fois dans son groupe de type et dans le groupe
+ * transverse "Non adopté" (sinon le total afficherait un double comptage).
+ */
+const totalFilteredArchivedCount = computed(() => {
+  const keys = new Set<string>()
+  filteredArchivedTextsByType.value.forEach(group => group.texts.forEach((t: any) => keys.add(t._key)))
+  return keys.size
+})
+
+// Groupes d'archives actuellement dépliés (affichent toutes leurs cartes, pas seulement l'aperçu)
+const expandedArchiveGroups = reactive<Record<string, boolean>>({})
+function toggleArchiveGroupExpanded(type: string) {
+  expandedArchiveGroups[type] = !expandedArchiveGroups[type]
+}
+
+// Nombre de cartes affichées par sous-liste dans l'onglet "Documents" avant de devoir déplier
+const DOC_PREVIEW_LIMIT = 4
+// Sous-listes de documents actuellement dépliées (clé = "type:signed" | "type:unsigned" | "type:all")
+const expandedDocGroups = reactive<Record<string, boolean>>({})
+function toggleDocGroupExpanded(key: string) {
+  expandedDocGroups[key] = !expandedDocGroups[key]
+}
+/** Cartes effectivement affichées pour une sous-liste : aperçu limité, ou tout si dépliée. */
+function visibleDocs(list: any[], key: string): any[] {
+  return expandedDocGroups[key] ? list : list.slice(0, DOC_PREVIEW_LIMIT)
+}
+
+// Texte archivé actuellement ouvert "comme un dossier" (modale documents par étape)
+const showArchiveDossier = ref(false)
+const archiveDossierText = ref<any>(null)
+
+function openArchiveDossier(text: any) {
+  archiveDossierText.value = text
+  showArchiveDossier.value = true
+}
+
+/**
+ * Documents du texte archivé sélectionné, groupés par étape du circuit et dans
+ * l'ordre de déroulement — pour retrouver quel document a été ajouté à quelle étape,
+ * de l'initiation (document principal, exposé des motifs, fiche circulaire) jusqu'à
+ * la dernière étape. Les documents sans étape reconnue (cas légataires) sont
+ * regroupés à part sous "Documents généraux".
+ */
+const archiveDossierGroups = computed(() => {
+  const text = archiveDossierText.value
+  if (!text) return []
+
+  const docs = documentsForText(text)
+  const steps = text.circuit_id
+    ? etapes.value
+        .filter((e: any) => Number(e.circuit_id) === Number(text.circuit_id))
+        .sort((a: any, b: any) => Number(a.ordre) - Number(b.ordre))
+    : []
+
+  const groups = steps.map((step: any) => ({
+    stepId: Number(step.id),
+    ordre: step.ordre,
+    nom: step.nom,
+    docs: docs.filter((d: any) => Number(d.text_step_id) === Number(step.id)),
+  }))
+
+  const orphanDocs = docs.filter((d: any) => !steps.some((s: any) => Number(s.id) === Number(d.text_step_id)))
+  if (orphanDocs.length > 0) {
+    groups.push({ stepId: 0, ordre: steps.length + 1, nom: 'Documents généraux', docs: orphanDocs })
+  }
+
+  return groups
+})
+
+/** Libellé lisible de la catégorie d'un document (documents obligatoires d'initiation). */
+function formatDocumentCategorie(categorie: string | null | undefined): string {
+  if (categorie === 'expose_motifs') return 'Exposé des motifs'
+  if (categorie === 'fiche_circulaire') return 'Fiche circulaire'
+  return ''
+}
 
 /**
  * Tous les textes qui ne sont pas encore publiés/validés — affichés dans la vue "En cours".
@@ -2683,15 +3121,47 @@ const archivedTexts = computed(() => {
  * Trié par date de création décroissante (plus récent en premier).
  */
 const activeTexts = computed(() => {
-  return allTexts.value.filter((t: any) => {
-    const etat = String(t.etat || '').toLowerCase()
-    return etat !== 'publie' && etat !== 'publié' && etat !== 'valide' && etat !== 'validé'
+  return allTexts.value.filter((t: any) => !ARCHIVED_STATES.includes(String(t.etat || '').toLowerCase()))
+})
+
+/**
+ * Textes en cours filtrés par la recherche de la vue "En cours" — recherche
+ * élargie (titre/objet, numéros, état, type, référence), comme displayedTexts,
+ * plutôt que le simple match sur le titre utilisé auparavant.
+ */
+const filteredActiveTexts = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase()
+  if (!q) return activeTexts.value
+
+  return activeTexts.value.filter((t: any) => {
+    const haystacks = [
+      t.titre, t.objet, t.numero_loi, t.numero_ordonnance, t.numero_decret,
+      t.etat, t._typeLabel, t.reference, `${t.titre || ''} ${t.objet || ''}`,
+    ].filter((value: any) => value !== null && value !== undefined)
+
+    return haystacks.some((value: any) => String(value).toLowerCase().includes(q))
   })
 })
+
+// Nombre de dossiers affichés par défaut dans la vue "En cours" (sans recherche active)
+const ACTIVE_TEXTS_PREVIEW_LIMIT = 6
+const showAllActiveTexts = ref(false)
+
+/** Liste effectivement affichée : aperçu limité par défaut, tout dès qu'on cherche ou déplie. */
+const visibleActiveTexts = computed(() => {
+  if (searchQuery.value.trim() || showAllActiveTexts.value) return filteredActiveTexts.value
+  return filteredActiveTexts.value.slice(0, ACTIVE_TEXTS_PREVIEW_LIMIT)
+})
+
+// Nombre maximum de textes affichés par type dans les cartes d'aperçu de l'onglet "Tous"
+const OVERVIEW_PREVIEW_LIMIT = 4
 
 /**
  * Groupes d'aperçu pour l'onglet "Tous" : lois, ordonnances, arrêtés.
  * Chaque groupe expose ses textes filtrés par type pour affichage en cartes cliquables.
+ * `texts` contient l'ensemble des textes en cours du type (pour le compteur) ;
+ * `previewTexts` n'en garde que les 4 plus récents (déjà triés par allTexts) pour l'affichage,
+ * le reste restant accessible via l'onglet dédié au type.
  * Les cartes stats montrent toujours les 3 groupes même s'ils sont vides ;
  * les sections de liste de textes ne s'affichent que si le groupe contient des textes.
  */
@@ -2702,7 +3172,7 @@ const overviewGroups = computed(() => [
     icon: '⚖️',
     color: '#1a3d8f',
     bg: '#e8f0fe',
-    texts: allTexts.value.filter((t: any) => t._model === 'loi' && !PUBLISHED_STATES.includes(String(t.etat || '').toLowerCase())),
+    texts: allTexts.value.filter((t: any) => t._model === 'loi' && !ARCHIVED_STATES.includes(String(t.etat || '').toLowerCase())),
   },
   {
     type: 'ordonnance',
@@ -2710,7 +3180,15 @@ const overviewGroups = computed(() => [
     icon: '📜',
     color: '#1a7d5e',
     bg: '#e6f9f0',
-    texts: allTexts.value.filter((t: any) => t._model === 'ordonnance' && !PUBLISHED_STATES.includes(String(t.etat || '').toLowerCase())),
+    texts: allTexts.value.filter((t: any) => t._model === 'ordonnance' && !ARCHIVED_STATES.includes(String(t.etat || '').toLowerCase())),
+  },
+  {
+    type: 'decret',
+    label: 'Décrets',
+    icon: '📄',
+    color: '#7c3aed',
+    bg: '#f3e8ff',
+    texts: allTexts.value.filter((t: any) => t._model === 'decret' && !ARCHIVED_STATES.includes(String(t.etat || '').toLowerCase())),
   },
   {
     type: 'arrete',
@@ -2718,9 +3196,9 @@ const overviewGroups = computed(() => [
     icon: '◆',
     color: '#a07210',
     bg: '#fef3e2',
-    texts: allTexts.value.filter((t: any) => t._model === 'arrete' && !PUBLISHED_STATES.includes(String(t.etat || '').toLowerCase())),
+    texts: allTexts.value.filter((t: any) => t._model === 'arrete' && !ARCHIVED_STATES.includes(String(t.etat || '').toLowerCase())),
   },
-])
+].map(group => ({ ...group, previewTexts: group.texts.slice(0, OVERVIEW_PREVIEW_LIMIT) })))
 
 /**
  * Calcule le pourcentage de progression d'un texte dans son circuit (0–100).
@@ -2768,66 +3246,62 @@ const STEP_MAX_DELAY_MS = 2 * 24 * 60 * 60 * 1000  // 2 jours : délai maximum a
 const STEP_DUE_SOON_MS  = 24 * 60 * 60 * 1000      // 1 jour  : seuil d'alerte orange
 const STEP_CRITICAL_MS  = 6 * 60 * 60 * 1000       // 6 heures : seuil critique (badge rouge)
 
+type DeadlineInfo = { severity: 'on_track' | 'due_soon' | 'overdue'; label: string; remainingMs: number | null; lateDays: number }
+const NO_DEADLINE: DeadlineInfo = { severity: 'on_track', label: 'Aucun délai', remainingMs: null, lateDays: 0 }
+
 /**
- * Calcule les informations de délai pour le texte sélectionné.
- * Compare la date de dernière action (ou de création) avec les constantes de délai.
- * Retourne : severity ('on_track' | 'due_soon' | 'overdue'), label humain, et remainingMs.
+ * Calcule les informations de délai pour un texte donné (n'importe lequel, pas
+ * seulement le texte sélectionné) : sévérité, libellé humain, et nombre de
+ * jours de retard sur l'étape active. Le texte n'est jamais bloqué par ce
+ * retard (le circuit continue), on se contente de le mentionner clairement.
+ * Aucun délai applicable sur l'étape d'initiation (l'institution rédactrice
+ * n'attend personne).
  */
-const deadlineInfo = computed(() => {
-  if (!selectedText.value?.created_at) return { severity: 'on_track' as const, label: 'Aucun délai', remainingMs: null as number | null }
-  // L'étape active est l'initiation : pas de délai applicable
-  const activeStep = circuitSteps.value.find((s: any) => s.status === 'active')
-  if (!activeStep || isInitiationStep(activeStep)) return { severity: 'on_track' as const, label: 'Aucun délai', remainingMs: null as number | null }
+function getDeadlineInfoForText(text: any): DeadlineInfo {
+  if (!text?.created_at) return NO_DEADLINE
+  const activeStep = activeStepForText(text)
+  if (!activeStep || isInitiationStep(activeStep)) return NO_DEADLINE
+
+  const expectedType = historyTypeForTextModel(String(text._model || '').toLowerCase())
+  const textHistoriques = historiques.value
+    .filter((h: any) => normalizeHistoryType(h?.texte_type ?? h?.text_type) === expectedType && Number(h?.texte_id ?? h?.text_id) === Number(text.id))
+    .sort((a: any, b: any) => new Date(a?.created_at ?? 0).getTime() - new Date(b?.created_at ?? 0).getTime())
+
   let stepStartTs: number
-  if (selectedHistoriques.value.length > 0) {
-    const lastEntry = selectedHistoriques.value[selectedHistoriques.value.length - 1]
-    stepStartTs = new Date(lastEntry?.created_at ?? selectedText.value.created_at).getTime()
+  if (textHistoriques.length > 0) {
+    const lastEntry = textHistoriques[textHistoriques.length - 1]
+    stepStartTs = new Date(lastEntry?.created_at ?? text.created_at).getTime()
   } else {
-    stepStartTs = new Date(selectedText.value.created_at).getTime()
+    stepStartTs = new Date(text.created_at).getTime()
   }
-  if (Number.isNaN(stepStartTs)) return { severity: 'on_track' as const, label: 'Aucun délai', remainingMs: null as number | null }
+  if (Number.isNaN(stepStartTs)) return NO_DEADLINE
+
   const remainingMs = stepStartTs + STEP_MAX_DELAY_MS - Date.now()
-  if (remainingMs <= 0) return { severity: 'overdue' as const, label: 'Dépassement de délai', remainingMs }
+  if (remainingMs <= 0) {
+    const lateDays = Math.max(1, Math.ceil(Math.abs(remainingMs) / 86_400_000))
+    return { severity: 'overdue', label: `En retard de ${lateDays} jour${lateDays > 1 ? 's' : ''}`, remainingMs, lateDays }
+  }
   const hours = Math.ceil(remainingMs / (60 * 60 * 1000))
-  if (remainingMs <= STEP_CRITICAL_MS) return { severity: 'overdue' as const, label: `${hours}h restantes (échéance critique)`, remainingMs }
-  if (remainingMs <= STEP_DUE_SOON_MS) return { severity: 'due_soon' as const, label: `${hours}h restantes (échéance proche)`, remainingMs }
-  return { severity: 'on_track' as const, label: `${hours}h restantes (dans les délais)`, remainingMs }
-})
+  if (remainingMs <= STEP_CRITICAL_MS) return { severity: 'overdue', label: `${hours}h restantes (échéance critique)`, remainingMs, lateDays: 0 }
+  if (remainingMs <= STEP_DUE_SOON_MS) return { severity: 'due_soon', label: `${hours}h restantes (échéance proche)`, remainingMs, lateDays: 0 }
+  return { severity: 'on_track', label: `${hours}h restantes (dans les délais)`, remainingMs, lateDays: 0 }
+}
+
+/**
+ * Informations de délai pour le texte actuellement sélectionné (vue détail).
+ */
+const deadlineInfo = computed<DeadlineInfo>(() => getDeadlineInfoForText(selectedText.value))
 
 const deadlineSeverity = computed(() => deadlineInfo.value.severity)
 const deadlineLabel = computed(() => deadlineInfo.value.label)
 
 /**
- * Indique si le texte sélectionné est gelé et ne peut pas progresser dans le circuit.
- * Deux causes possibles :
- *   1. Le texte a été retourné pour correction (l'initiateur doit corriger et renvoyer).
- *   2. Le délai maximum de 2 jours a été dépassé → gel de 24h sur l'étape active, puis accès rétabli.
+ * Raison du blocage du texte sélectionné : 'retour' si retourné pour correction
+ * (l'initiateur doit corriger et renvoyer), vide sinon. Un dépassement du délai
+ * de 2 jours n'est jamais bloquant — il est seulement signalé (cf. deadlineInfo),
+ * pour ne pas pénaliser davantage le circuit.
  */
-const isFrozen = computed(() => {
-  if (isReturned.value) return true
-  const ms = deadlineInfo.value.remainingMs
-  if (ms === null || ms >= 0) return false
-  // Gel actif si le dépassement est inférieur à 24h
-  return Math.abs(ms) < 24 * 60 * 60 * 1000
-})
-
-/** Raison du gel du texte : 'retour' (rejeté) ou 'delai' (dépassement). Vide si non gelé. */
-const freezeReason = computed(() => {
-  if (isReturned.value) return 'retour'
-  if (isFrozen.value) return 'delai'
-  return ''
-})
-
-/** Temps restant avant la fin du gel de 24h après dépassement de délai. Vide si le texte n'est pas gelé pour dépassement. */
-const freezeCountdown = computed(() => {
-  const ms = deadlineInfo.value.remainingMs
-  if (ms === null || ms >= 0) return ''
-  const freezeRemainingMs = 24 * 60 * 60 * 1000 - Math.abs(ms)
-  if (freezeRemainingMs <= 0) return ''
-  const h = Math.floor(freezeRemainingMs / 3_600_000)
-  const m = Math.floor((freezeRemainingMs % 3_600_000) / 60_000)
-  return `${h}h ${m}min`
-})
+const freezeReason = computed(() => (isReturned.value ? 'retour' : ''))
 const userInstitutionId = computed(() => Number((user.value as any)?.institution_id ?? 0))
 const currentUserRoleName = computed(() => String((user.value as any)?.role_nom ?? '').toLowerCase())
 const isObservateurRole = computed(() => currentUserRoleName.value.includes('observateur'))
@@ -2987,7 +3461,14 @@ const circuitDynamicMessage = computed(() => {
 
   // Toutes les étapes validées
   if (total > 0 && done >= total) {
-    return { type: 'done', icon: '✅', text: 'Ce texte a été validé et publié. Le circuit est terminé.' }
+    const etat = String(selectedText.value?.etat || '').toLowerCase()
+    if (etat === 'non_adopte') {
+      return { type: 'done', icon: '⛔', text: 'Ce texte a franchi toutes les étapes mais n\'a pas été adopté par le gouvernement.' }
+    }
+    if (etat === 'publie' || etat === 'publié') {
+      return { type: 'done', icon: '✅', text: 'Ce texte a été validé et publié. Le circuit est terminé.' }
+    }
+    return { type: 'done', icon: '🏆', text: 'Toutes les étapes sont validées. En attente de la décision finale d\'adoption.' }
   }
 
   // Délai dépassé
@@ -3014,6 +3495,24 @@ function getActiveCircleStyle(step: any): string {
   if (severity === 'overdue') return 'background-color: #dc2626;'
   if (severity === 'due_soon') return 'background-color: #f97316;'
   return 'background-color: #1a5c9e;'
+}
+
+// Libellé lisible d'un etat brut (loi/décret/ordonnance) pour les badges de statut
+function formatEtatLabel(etat: string | null | undefined): string {
+  const labels: Record<string, string> = {
+    'en_cours': 'En cours',
+    'retour': 'Retourné',
+    'rejete': 'Rejeté',
+    'publie': 'Publié',
+    'publié': 'Publié',
+    'valide': 'Validé',
+    'validé': 'Validé',
+    'en_attente_adoption': "En attente d'adoption",
+    'non_adopte': 'Non adopté',
+    'brouillon': 'Brouillon',
+  }
+  const key = String(etat || '').toLowerCase()
+  return labels[key] || etat || 'Brouillon'
 }
 
 function fmtDate(d: string | null | undefined) {
@@ -3187,11 +3686,17 @@ function openInitForm() {
     error.value = 'Rôle Observateur : vous êtes en lecture seule et ne pouvez pas initier un texte.'
     return
   }
-  initForm.type = selectedLaunchType.value; initForm.titre = ''; initForm.observations = ''; initForm.file = null; initForm.institutionId = null; initForm.ministereConcerneId = null
+  initForm.type = selectedLaunchType.value; initForm.titre = ''; initForm.observations = ''
+  initForm.file = null; initForm.exposeMotifsFile = null; initForm.ficheCirculaireFile = null
+  initForm.institutionId = null; initForm.ministereConcerneId = null
   ministereConcerneSearch.value = ''; showMinistereDropdown.value = false
   showInitForm.value = true
 }
 function onFileChange(event: Event) { initForm.file = (event.target as HTMLInputElement).files?.[0] ?? null }
+function onExposeMotifsChange(event: Event) { initForm.exposeMotifsFile = (event.target as HTMLInputElement).files?.[0] ?? null }
+function onExposeMotifsDrop(event: DragEvent) { isDraggingExposeMotifs.value = false; initForm.exposeMotifsFile = event.dataTransfer?.files?.[0] ?? null }
+function onFicheCirculaireChange(event: Event) { initForm.ficheCirculaireFile = (event.target as HTMLInputElement).files?.[0] ?? null }
+function onFicheCirculaireDrop(event: DragEvent) { isDraggingFicheCirculaire.value = false; initForm.ficheCirculaireFile = event.dataTransfer?.files?.[0] ?? null }
 function onRejectionFileChange(event: Event) { rejectionFileMotif.value = (event.target as HTMLInputElement).files?.[0] ?? null }
 function onFileDrop(event: DragEvent) { isDragging.value = false; initForm.file = event.dataTransfer?.files?.[0] ?? null }
 
@@ -3200,37 +3705,40 @@ function onFileDrop(event: DragEvent) { isDragging.value = false; initForm.file 
  * Étapes :
  *   1. Validation locale (titre, fichier obligatoire, institution pour super admin).
  *   2. Appel API POST vers /lois, /ordonnances ou /decrets selon le type choisi.
- *   3. Upload du document initial attaché au texte créé (envoi multipart/form-data).
+ *   3. Envoi en une seule requête multipart/form-data : le texte et ses 3 documents
+ *      obligatoires (document principal, exposé des motifs, fiche circulaire) sont créés
+ *      de façon atomique côté backend (transaction) — soit tout est créé, soit rien.
  *   4. Rechargement des données et sélection automatique du texte créé.
- * Le document initial accompagnera le texte tout au long du circuit de validation.
  */
 async function submitNewText() {
   error.value = ''; feedback.value = ''
   if (!initForm.titre.trim()) { error.value = 'Le titre est obligatoire.'; return }
-  if (!initForm.file) { error.value = 'Un document est obligatoire pour initier un texte.'; return }
+  if (!initForm.file) { error.value = 'Le document principal est obligatoire pour initier un texte.'; return }
+  if (!initForm.exposeMotifsFile) { error.value = 'L\'exposé des motifs est obligatoire pour initier un texte.'; return }
+  if (!initForm.ficheCirculaireFile) { error.value = 'La fiche circulaire est obligatoire pour initier un texte.'; return }
   if (isSuperAdminViewer.value && !initForm.institutionId) { error.value = 'Sélectionnez l\'institution initiatrice.'; return }
   if (initForm.type === 'loi' && !initForm.ministereConcerneId) { error.value = 'Sélectionnez le ministère concerné par cette proposition de loi.'; return }
   submitting.value = true
   try {
     const endpoint = initForm.type === 'loi' ? '/lois' : initForm.type === 'ordonnance' ? '/ordonnances' : '/decrets'
-    const payload: Record<string, any> = {}
-    if (['arrete','decret','ordonnance'].includes(initForm.type)) { payload.objet = initForm.titre.trim() } else { payload.titre = initForm.titre.trim() }
-    payload.contenu = initForm.observations.trim() || initForm.titre.trim()
-    if (isSuperAdminViewer.value && initForm.institutionId) { payload.institution_id = initForm.institutionId }
-    if (initForm.type === 'loi' && initForm.ministereConcerneId) { payload.ministere_concerne_id = initForm.ministereConcerneId }
-    const createdResponse = await createResource(endpoint, payload)
-    const created = createdResponse?.data ?? createdResponse
-    if (initForm.file && created?.id) {
-      try {
-        const typeClass = initForm.type === 'loi' ? 'App\\Models\\Loi' : initForm.type === 'ordonnance' ? 'App\\Models\\Ordonnance' : 'App\\Models\\Decret'
-        const token = getToken(); const formData = new FormData()
-        formData.append('text_type', typeClass); formData.append('text_id', String(created.id)); formData.append('name', initForm.file.name); formData.append('file', initForm.file)
-        const uploadRes = await fetch(`${apiBase}/documents`, { method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {}, body: formData })
-        if (!uploadRes.ok) throw new Error(`Échec d'envoi du document initial.`)
-      } catch { error.value = `Le texte a été créé mais le document n'a pas pu être attaché.` }
-    }
+    const formData = new FormData()
+    if (['arrete','decret','ordonnance'].includes(initForm.type)) { formData.append('objet', initForm.titre.trim()) } else { formData.append('titre', initForm.titre.trim()) }
+    formData.append('contenu', initForm.observations.trim() || initForm.titre.trim())
+    if (isSuperAdminViewer.value && initForm.institutionId) { formData.append('institution_id', String(initForm.institutionId)) }
+    if (initForm.type === 'loi' && initForm.ministereConcerneId) { formData.append('ministere_concerne_id', String(initForm.ministereConcerneId)) }
+    if (['arrete','decret'].includes(initForm.type)) { formData.append('type_decret', initForm.type) }
+    formData.append('document', initForm.file)
+    formData.append('expose_motifs', initForm.exposeMotifsFile)
+    formData.append('fiche_circulaire', initForm.ficheCirculaireFile)
+
+    const token = getToken()
+    const res = await fetch(`${apiBase}${endpoint}`, { method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {}, body: formData })
+    const body = await res.json().catch(() => null)
+    if (!res.ok) throw new Error(body?.error || 'Impossible de créer le texte.')
+    const created = body?.data ?? body
+
     feedback.value = 'Texte initié avec succès.'; showInitForm.value = false; await loadData()
-    selectedKey.value = `${['arrete','decret'].includes(initForm.type) ? 'arrete' : initForm.type}-${created?.id}`
+    selectedKey.value = `${initForm.type}-${created?.id}`
   } catch (err: any) { error.value = err?.message ?? 'Impossible de créer le texte.' }
   finally { submitting.value = false }
 }
@@ -3243,6 +3751,48 @@ async function markNotificationRead(notification: any) {
     const idx = notifications.value.findIndex((n: any) => n.id === notification.id)
     if (idx >= 0) notifications.value[idx] = { ...notifications.value[idx], is_read: true }
   } catch { /* silence */ }
+}
+
+/**
+ * Retrouve le texte visé par une notification (text_type/text_id).
+ * 'decret' englobe les deux sous-types _model 'decret' et 'arrete' (même
+ * table côté API, cf. type_decret).
+ */
+function findTextByNotification(notification: any): any | null {
+  const rawType = String(notification?.text_type || '').toLowerCase()
+  const textId = Number(notification?.text_id)
+  if (!rawType || !textId) return null
+  return allTexts.value.find((t: any) => {
+    if (Number(t.id) !== textId) return false
+    if (rawType === 'decret') return t._model === 'decret' || t._model === 'arrete'
+    return t._model === rawType
+  }) ?? null
+}
+
+/**
+ * Clic sur une notification : la marque lue puis ouvre le dossier concerné
+ * (bascule sur la vue "dossiers", le bon filtre de type, et sélectionne le texte).
+ * Pour la notification de secours (fallback inbox, sans texte précis attaché),
+ * ouvre le premier dossier en attente d'action de l'utilisateur.
+ */
+async function handleNotificationClick(notification: any) {
+  await markNotificationRead(notification)
+
+  let text: any = null
+  if (notification?._synthetic) {
+    text = pendingActionTextsForUser.value[0] ?? null
+  } else {
+    text = findTextByNotification(notification)
+  }
+
+  if (text) {
+    currentView.value = 'dossiers'
+    selectTextAndSwitchType(text)
+  } else {
+    error.value = 'Le texte lié à cette notification est introuvable (peut-être supprimé).'
+  }
+
+  showNotifications.value = false
 }
 
 async function markAllNotificationsRead() {
@@ -3417,6 +3967,37 @@ async function submitStepValidation() {
     }
   } catch (err: any) { error.value = err?.message ?? `Impossible de valider cette étape.` }
   finally { submittingStepRetour.value = false }
+}
+
+/**
+ * Décision finale du super-admin une fois toutes les étapes validées
+ * (etat 'en_attente_adoption') : publication définitive au Journal Officiel.
+ */
+async function publierTexteFinal() {
+  if (!selectedText.value) return
+  submittingFinalDecision.value = true; error.value = ''; feedback.value = ''
+  try {
+    await createResource(`${endpointForModel(selectedText.value._model)}/${selectedText.value.id}/publier`, {})
+    feedback.value = `Texte publié au Journal Officiel.`
+    const currentKey = selectedKey.value; await loadData(); if (currentKey) selectedKey.value = currentKey
+  } catch (err: any) { error.value = err?.message ?? `Impossible de publier ce texte.` }
+  finally { submittingFinalDecision.value = false }
+}
+
+/**
+ * Décision finale du super-admin : le texte a franchi toutes les étapes mais
+ * n'est finalement pas adopté par le gouvernement (etat 'non_adopte').
+ */
+async function marquerNonAdopteFinal() {
+  if (!selectedText.value) return
+  submittingFinalDecision.value = true; error.value = ''; feedback.value = ''
+  try {
+    await createResource(`${endpointForModel(selectedText.value._model)}/${selectedText.value.id}/marquer-non-adopte`, { commentaire: nonAdopteMotif.value.trim() || undefined })
+    feedback.value = `Texte marqué comme non adopté.`
+    nonAdopteMotif.value = ''; showNonAdoptePanel.value = false
+    const currentKey = selectedKey.value; await loadData(); if (currentKey) selectedKey.value = currentKey
+  } catch (err: any) { error.value = err?.message ?? `Impossible de marquer ce texte comme non adopté.` }
+  finally { submittingFinalDecision.value = false }
 }
 
 /**

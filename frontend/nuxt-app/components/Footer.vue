@@ -3,10 +3,7 @@
     <div class="footer-content">
       <div class="footer-section footer-about">
         <div class="footer-logo">
-          <svg viewBox="0 0 24 24" fill="currentColor">
-            <rect x="2" y="2" width="20" height="20" rx="3"/>
-            <path d="M7 7h10M7 12h10M7 17h5" stroke="white" stroke-width="1.5" fill="none"/>
-          </svg>
+          <img src="/images/drapeau-seau.jpg" alt="Logo DIKANDA" class="footer-brand-logo" />
           <span>DIKANDA</span>
         </div>
         <p>Système centralisé de gestion et de suivi du processus législatif interministériel de la République Gabonaise.</p>
@@ -72,7 +69,7 @@
 <style scoped>
 .footer {
   background: #1a2332;
-  color: #ccc;
+  color: #e5edf7;
   padding: 3rem 2rem 0;
   margin-top: 0;
 }
@@ -81,67 +78,86 @@
   max-width: 1200px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: 2fr 1.5fr 1.5fr 1.5fr;
-  gap: 3rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2.5rem;
+  align-items: start;
+  justify-content: space-between;
   padding-bottom: 2rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.footer-section {
+  min-width: 0;
 }
 
 .footer-section h4 {
-  color: #d4a574;
-  font-size: 0.85rem;
+  color: #f4c58a;
+  font-size: 0.82rem;
   font-weight: 700;
-  letter-spacing: 0.5px;
-  margin: 0 0 1.5rem 0;
+  letter-spacing: 0.08em;
+  margin: 0 0 1.2rem 0;
   text-transform: uppercase;
+  line-height: 1.4;
 }
 
 .footer-about {
-  grid-column: 1;
+  grid-column: auto;
 }
 
 .footer-logo {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0;
   margin-bottom: 1rem;
   font-size: 1.1rem;
-  font-weight: 700;
-  color: white;
-  letter-spacing: 0.5px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: 0.06em;
+  line-height: 1;
 }
 
-.footer-logo svg {
+.footer-brand-logo {
   width: 28px;
   height: 28px;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  display: block;
+  margin-right: 0.5rem;
 }
 
 .footer-about p {
   margin: 0;
   font-size: 0.9rem;
-  line-height: 1.6;
-  color: #999;
+  line-height: 1.7;
+  color: #d8e1ee;
+  max-width: 28rem;
 }
 
 .footer-section ul {
   list-style: none;
   margin: 0;
   padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
 }
 
 .footer-section li {
-  margin-bottom: 0.75rem;
+  margin: 0;
 }
 
 .footer-section a {
-  color: #999;
+  color: #dfe7f4;
   text-decoration: none;
-  font-size: 0.9rem;
-  transition: color 0.3s;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  transition: color 0.2s ease, opacity 0.2s ease;
 }
 
 .footer-section a:hover {
-  color: #d4a574;
+  color: #f4c58a;
 }
 
 .footer-bottom {
@@ -150,48 +166,47 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 1.5rem 0;
+  gap: 1.5rem;
+  padding: 1.5rem 0 2rem;
   font-size: 0.8rem;
-  color: #666;
+  color: #bfd0ea;
 }
 
 .footer-copyright p {
   margin: 0;
-  letter-spacing: 0.3px;
+  letter-spacing: 0.02em;
 }
 
 .footer-links {
   display: flex;
-  gap: 2rem;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.5rem;
 }
 
 .footer-links a {
-  color: #666;
+  color: #dfe7f4;
   text-decoration: none;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  transition: color 0.3s;
-  font-weight: 500;
-  letter-spacing: 0.3px;
+  transition: color 0.2s ease;
+  font-weight: 600;
+  letter-spacing: 0.03em;
 }
 
 .footer-links a:hover {
-  color: #999;
+  color: #f4c58a;
 }
 
 .footer-links svg {
-  opacity: 0.6;
+  opacity: 0.8;
 }
 
 @media (max-width: 1024px) {
   .footer-content {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 2rem;
-  }
-
-  .footer-about {
-    grid-column: 1 / -1;
   }
 }
 
@@ -207,13 +222,15 @@
 
   .footer-bottom {
     flex-direction: column;
-    gap: 1rem;
-    text-align: center;
+    align-items: flex-start;
+    text-align: left;
+    gap: 0.75rem;
   }
 
   .footer-links {
     flex-direction: column;
-    gap: 1rem;
+    align-items: flex-start;
+    gap: 0.75rem;
   }
 }
 </style>

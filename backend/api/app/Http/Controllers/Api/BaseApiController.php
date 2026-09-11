@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Document;
 use App\Models\Notification;
 use App\Models\RoleUserInstitution;
 use App\Models\Role;
@@ -12,6 +13,7 @@ use App\Models\HistoriqueEtapeTexte;
 use App\Models\Loi;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 class BaseApiController extends Controller
@@ -367,12 +369,18 @@ class BaseApiController extends Controller
             if ($firstInstitutionId) {
                 $this->notifyInstitutionUsers(
                     $firstInstitutionId,
-                    'Votre texte a été adopté',
-                    "Félicitations ! Le {$texteType} « {$textLabel} » a franchi toutes les étapes du circuit de validation. Il est désormais adopté au Journal Officiel et versé aux archives.",
+                    'Toutes les étapes ont été validées',
+                    "Le {$texteType} « {$textLabel} » a franchi toutes les étapes du circuit de validation. Il est en attente de la décision finale d'adoption.",
                     $texteType,
                     $texteId
                 );
             }
+            $this->notifySuperAdmins(
+                'Décision finale requise',
+                "Le {$texteType} « {$textLabel} » a franchi toutes les étapes du circuit de validation. Une décision finale (publication ou non-adoption) est attendue.",
+                $texteType,
+                $texteId
+            );
         } else {
             if ($nextInstitutionId) {
                 $this->notifyInstitutionUsers(
@@ -383,6 +391,109 @@ class BaseApiController extends Controller
                     $texteId
                 );
             }
+        }
+    }
+
+    /**
+     * À l'initiation d'un texte, notifie (à titre informatif, pas "action requise")
+     * toutes les institutions qui interviendront plus tard dans le circuit — au-delà
+     * de la 1ère étape (l'initiateur, déjà au courant) et de la 2e (déjà notifiée
+     * "action requise" par notifyCircuitProgress). Une seule notification par
+     * institution même si elle intervient à plusieurs étapes du même circuit.
+     */
+    protected function notifyUpcomingCircuitParticipants(
+        int $circuitId,
+        string $texteType,
+        int $texteId,
+        string $textLabel,
+        int $initiatorInstitutionId,
+        int $alreadyNotifiedInstitutionId
+    ): void {
+        $steps = EtapeCircuit::query()
+            ->where('circuit_id', $circuitId)
+            ->orderBy('ordre')
+            ->get(['id', 'ordre', 'nom', 'institution_id', 'institution_source']);
+
+        if ($steps->count() <= 2) {
+            return;
+        }
+
+        $seen = array_filter([$initiatorInstitutionId, $alreadyNotifiedInstitutionId]);
+
+        foreach ($steps->slice(2) as $step) {
+            $institutionId = $this->resolveStepInstitutionId($step, $texteType, $texteId);
+            if (! $institutionId || in_array($institutionId, $seen, true)) {
+                continue;
+            }
+            $seen[] = $institutionId;
+
+            $this->notifyInstitutionUsers(
+                $institutionId,
+                'Un texte a été initié',
+                "Le {$texteType} « {$textLabel} » vient d'être initié. Vous serez amené(e) à intervenir sur ce dossier à l'étape « {$step->nom} ».",
+                $texteType,
+                $texteId
+            );
+        }
+    }
+
+    /**
+     * Notifie tous les super-admins (ex: quand une décision finale d'adoption
+     * est requise sur un texte ayant franchi toutes les étapes du circuit).
+     */
+    protected function notifySuperAdmins(string $title, string $message, string $texteType, int $texteId): void
+    {
+        $userIds = User::query()->where('is_supra_admin', true)->pluck('id');
+
+        foreach ($userIds as $userId) {
+            Notification::create([
+                'user_id'   => (int) $userId,
+                'text_type' => $texteType,
+                'text_id'   => $texteId,
+                'title'     => $title,
+                'message'   => $message,
+                'is_read'   => false,
+            ]);
+        }
+    }
+
+    /**
+     * Enregistre les documents obligatoires fournis à l'initiation d'un texte
+     * (document principal, exposé des motifs, fiche circulaire), tous rattachés
+     * à l'étape d'initiation ($stepId). Les champs manquants sont ignorés : la
+     * présence obligatoire de ces fichiers est garantie en amont par la validation
+     * du FormRequest (LoiRequest/DecretRequest/OrdonnanceRequest) sur la création.
+     */
+    protected function attachInitiationDocuments(Request $request, string $textTypeClass, int $textId, ?int $stepId): void
+    {
+        $filesByCategorie = [
+            'document'         => null,
+            'expose_motifs'    => 'expose_motifs',
+            'fiche_circulaire' => 'fiche_circulaire',
+        ];
+
+        foreach ($filesByCategorie as $inputName => $categorie) {
+            if (! $request->hasFile($inputName)) {
+                continue;
+            }
+
+            $file = $request->file($inputName);
+            $stored = $file->store('documents', 'public');
+            if (! $stored) {
+                continue;
+            }
+
+            Document::create([
+                'text_type'    => $textTypeClass,
+                'text_id'      => $textId,
+                'text_step_id' => $stepId,
+                'categorie'    => $categorie,
+                'name'         => $file->getClientOriginalName(),
+                'file_path'    => $stored,
+                'file_type'    => $file->getClientMimeType(),
+                'is_signed'    => false,
+                'uploaded_by'  => auth()->id(),
+            ]);
         }
     }
 

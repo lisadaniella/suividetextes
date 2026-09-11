@@ -13,6 +13,7 @@ class Document extends Model
         'text_type',
         'text_id',
         'text_step_id',
+        'categorie',
         'name',
         'file_path',
         'file_type',

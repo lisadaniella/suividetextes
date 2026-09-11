@@ -43,17 +43,34 @@
       <h3>Action ministérielle</h3>
       <textarea
         v-model="commentaire"
-        rows="4"
-        placeholder="Commentaire de signature ou motif du rejet..."
+        rows="3"
+        placeholder="Commentaire (optionnel)..."
       ></textarea>
+      
+      <div class="rejection-file-section" style="margin-top: 1rem; border: 1px solid #e5e7eb; padding: 1rem; border-radius: 8px; background: #f9fafb;">
+        <label for="rejection-document" style="font-weight: 600; color: #374151; display: block; margin-bottom: 0.3rem;">Document de rejet (obligatoire pour rejeter)</label>
+        <p style="font-size: 0.85rem; color: #6b7280; margin: 0.3rem 0 0.8rem;">Déposez un document administratif expliquant les motifs du rejet (PDF, Word, ODT)</p>
+        <input
+          id="rejection-document"
+          ref="rejectionFileInputRef"
+          type="file"
+          accept=".pdf,.doc,.docx,.odt"
+          style="width: 100%; margin-bottom: 0.5rem;"
+          @change="onRejectionFileChange"
+        />
+        <p v-if="rejectionFile" style="font-size: 0.85rem; color: #059669; margin: 0.5rem 0 0;">
+          ✓ {{ rejectionFile.name }} ({{ (rejectionFile.size / 1024).toFixed(0) }} KB)
+        </p>
+      </div>
+      
       <div class="actions">
         <button
           type="button"
           class="btn danger"
-          :disabled="submitting || !commentaire.trim()"
+          :disabled="submitting || !rejectionFile"
           @click="submitReject"
         >
-          {{ submitting ? 'Traitement...' : 'Rejeter avec motif' }}
+          {{ submitting ? 'Traitement...' : 'Rejeter avec document' }}
         </button>
         <button
           type="button"
@@ -97,6 +114,9 @@ const error = ref('')
 
 const documents = ref<any[]>([])
 const docsLoading = ref(false)
+
+const rejectionFile = ref<File | null>(null)
+const rejectionFileInputRef = ref<HTMLInputElement | null>(null)
 
 const typeLabel = computed(() => {
   if (model === 'loi') return 'Loi'
@@ -180,9 +200,15 @@ async function submitSign() {
   }
 }
 
+function onRejectionFileChange(event: Event) {
+  rejectionFile.value = (event.target as HTMLInputElement).files?.[0] ?? null
+}
+
 async function submitReject() {
-  if (!textId || !commentaire.value.trim()) {
-    error.value = 'Un motif est obligatoire pour rejeter.'
+  if (!textId) return
+
+  if (!rejectionFile.value) {
+    error.value = 'Un document de rejet est obligatoire. Veuillez déposer un fichier administratif expliquant les motifs du rejet.'
     return
   }
 
@@ -191,11 +217,33 @@ async function submitReject() {
   error.value = ''
 
   try {
+    // Upload the rejection document first
+    const formData = new FormData()
+    formData.append('text_type', textTypeClass())
+    formData.append('text_id', textId)
+    formData.append('name', `MOTIF_REJET - ${rejectionFile.value.name}`)
+    formData.append('file', rejectionFile.value)
+
+    const token = getToken()
+    const docResponse = await fetch(`${apiBase}/documents`, {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: formData,
+    })
+
+    if (!docResponse.ok) {
+      throw new Error('Impossible de télécharger le document de rejet.')
+    }
+
+    // Then submit the rejection with the optional comment
+    const cmt = commentaire.value.trim()
     await createResource(`${endpointBase()}/retour`, {
-      commentaire: commentaire.value.trim(),
+      commentaire: cmt || 'Rejet enregistré. Motif disponible dans le document joint.',
       ...(etapeCircuitId ? { etape_circuit_id: Number(etapeCircuitId) } : {}),
     })
-    feedback.value = 'Rejet enregistré et retour envoyé.'
+    
+    feedback.value = 'Rejet enregistré. L\'initiateur a été notifié avec le document de rejet.'
+    rejectionFile.value = null
     setTimeout(() => navigateTo('/agent'), 1000)
   } catch (err: any) {
     error.value = err?.message ?? 'Impossible de rejeter ce texte.'

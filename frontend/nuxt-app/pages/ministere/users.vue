@@ -583,28 +583,48 @@ select:focus {
 .secondary-button,
 .danger-button {
   border: 1px solid transparent;
-  border-radius: 10px;
-  padding: 0.56rem 0.82rem;
+  border-radius: 6px;
+  padding: 0.4rem 0.7rem;
   font: inherit;
-  font-weight: 700;
+  font-weight: 600;
+  font-size: 0.85rem;
   cursor: pointer;
+  transition: all 0.15s ease;
 }
 
 .primary-button {
-  background: linear-gradient(135deg, #1f57be, #1849a9);
+  background: #1e40af;
   color: #fff;
 }
 
+.primary-button:hover {
+  background: #1e3a8a;
+}
+
+.primary-button:active {
+  transform: scale(0.98);
+}
+
 .secondary-button {
-  background: #fff;
-  color: #344054;
-  border-color: #d0d5dd;
+  background: #f3f4f6;
+  color: #374151;
+  border-color: #d1d5db;
+}
+
+.secondary-button:hover {
+  background: #e5e7eb;
+  border-color: #9ca3af;
 }
 
 .danger-button {
-  background: #fff1f3;
-  color: #c01048;
-  border-color: #f5b6c9;
+  background: #fef2f2;
+  color: #991b1b;
+  border-color: #fecaca;
+}
+
+.danger-button:hover {
+  background: #fee2e2;
+  border-color: #fca5a5;
 }
 
 .table-wrap {

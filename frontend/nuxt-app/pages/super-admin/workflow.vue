@@ -437,18 +437,13 @@ async function moveStep(step: any, direction: -1 | 1) {
   if (index < 0 || targetIndex < 0 || targetIndex >= sorted.length) return
 
   const target = sorted[targetIndex]
-  const currentOrder = Number(step.ordre)
   const targetOrder = Number(target.ordre)
 
   resetFeedback()
   try {
     await updateResource(`/etapes-circuits/${step.id}`, {
       circuit_id: Number(step.circuit_id),
-      ordre: targetOrder,
-    })
-    await updateResource(`/etapes-circuits/${target.id}`, {
-      circuit_id: Number(target.circuit_id),
-      ordre: currentOrder,
+      nouvelOrdre: targetOrder,
     })
     feedback.value = 'Ordre des étapes mis à jour.'
     await loadData()

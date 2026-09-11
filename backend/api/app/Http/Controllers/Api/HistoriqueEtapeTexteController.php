@@ -41,7 +41,8 @@ class HistoriqueEtapeTexteController extends BaseApiController
 
             $loiIds = Loi::query()
                 ->where(function ($q) use ($institutionId, $accessibleCircuitIds) {
-                    $q->where('institution_id', $institutionId);
+                    $q->where('institution_id', $institutionId)
+                        ->orWhere('ministere_concerne_id', $institutionId);
                     if ($accessibleCircuitIds->isNotEmpty()) {
                         $q->orWhereIn('circuit_id', $accessibleCircuitIds);
                     }

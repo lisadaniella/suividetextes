@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Models\EtapeCircuit;
 use App\Http\Requests\EtapeCircuitRequest as Request;
+use Illuminate\Support\Facades\DB;
 
 class EtapeCircuitController extends BaseApiController
 {
@@ -49,8 +50,66 @@ class EtapeCircuitController extends BaseApiController
         if (! $item) {
             return $this->errorResponse('EtapeCircuit not found', 404);
         }
-        $item->update($request->only($item->getFillable()));
-        return $this->successResponse($item);
+
+        $validated = method_exists($request, 'validated') && $request->validator !== null
+            ? $request->validated()
+            : $request->all();
+
+        $nouvelOrdre = $request->input('nouvelOrdre');
+        if ($nouvelOrdre === null) {
+            $nouvelOrdre = $request->input('ordre', $item->ordre);
+        }
+
+        $nouvelOrdre = (int) $nouvelOrdre;
+
+        if ($nouvelOrdre === (int) $item->ordre) {
+            $steps = EtapeCircuit::query()
+                ->where('circuit_id', $item->circuit_id)
+                ->orderBy('ordre')
+                ->get();
+
+            return $this->successResponse($steps);
+        }
+
+        DB::transaction(function () use ($item, $nouvelOrdre) {
+            $ancienOrdre = (int) $item->ordre;
+
+            $item->updateQuietly(['ordre' => 0]);
+
+            if ($nouvelOrdre < $ancienOrdre) {
+                $steps = EtapeCircuit::query()
+                    ->where('circuit_id', $item->circuit_id)
+                    ->whereBetween('ordre', [$nouvelOrdre, $ancienOrdre - 1])
+                    ->orderBy('ordre', 'desc')
+                    ->get();
+
+                foreach ($steps as $step) {
+                    $step->updateQuietly(['ordre' => (int) $step->ordre + 1]);
+                }
+            }
+
+            if ($nouvelOrdre > $ancienOrdre) {
+                $steps = EtapeCircuit::query()
+                    ->where('circuit_id', $item->circuit_id)
+                    ->whereBetween('ordre', [$ancienOrdre + 1, $nouvelOrdre])
+                    ->orderBy('ordre')
+                    ->get();
+
+                foreach ($steps as $step) {
+                    $step->updateQuietly(['ordre' => (int) $step->ordre - 1]);
+                }
+            }
+
+            $item->refresh();
+            $item->updateQuietly(['ordre' => $nouvelOrdre]);
+        });
+
+        $steps = EtapeCircuit::query()
+            ->where('circuit_id', $item->circuit_id)
+            ->orderBy('ordre')
+            ->get();
+
+        return $this->successResponse($steps);
     }
 
     public function destroy($id)
